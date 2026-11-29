@@ -15,7 +15,8 @@ config({ path: '.env.local' })
 
 // Kontrollportal Supabase
 const kontrollportalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const kontrollportalKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+// Skriver til anlegg: bruk service role (tåler at databasen er låst med RLS). Anon-nøkkel kun som reserve.
+const kontrollportalKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 const kontrollportalClient = createClient(kontrollportalUrl, kontrollportalKey)
 
 // Firebase_BSVFire Supabase
