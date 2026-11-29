@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import PortalShell from "../components/PortalShell";
 
 type Hendelse = {
   id: string;
@@ -154,100 +155,121 @@ export default function LoggClient() {
     doc.save('hendelseslogg.pdf');
   };
 
+  const typeLabel = (v: string) => HENDELSE_TYPER.find((t) => t.value === v)?.label ?? v;
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const utkobling = (h: Hendelse) =>
+    h.utkobling_uendelig === true ? 'Ubestemt tid' : h.utkobling_tid !== undefined && h.utkobling_tid !== null ? `${h.utkobling_tid} min` : '';
+  const alarmish = (t: string) => t === 'brannalarm' || t === 'forvarsel';
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-6xl w-full p-8 bg-white rounded-lg shadow">
-        <h1 className="text-2xl font-bold mb-6 text-center text-gray-900">Hendelseslogg</h1>
-        {/* PDF-eksport knapp */}
-        <div className="flex justify-end mb-4">
-          <button
-            onClick={eksportTilPDF}
-            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-            disabled={filteredHendelser.length === 0}
-          >
-            Eksporter til PDF
-          </button>
-        </div>
-        
-        {/* Filter section */}
-        <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <div className="flex flex-wrap gap-4 items-center">
-            <div>
-              <label className="block text-base font-semibold text-gray-900 mb-1">År</label>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="border rounded px-3 py-2 text-base text-gray-900 bg-white font-medium border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="alle">Alle år</option>
-                {availableYears.map(year => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-base font-semibold text-gray-900 mb-1">Type</label>
-              <select
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="border rounded px-3 py-2 text-base text-gray-900 bg-white font-medium border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-              >
-                {HENDELSE_TYPER.map(type => (
-                  <option key={type.value} value={type.value}>{type.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="ml-auto text-base text-gray-900">
-              {filteredHendelser.length} hendelser funnet
-            </div>
+    <PortalShell back={{ href: `/anlegg?kode=${anleggKode}`, label: 'Anlegget' }}>
+      <div className="grid gap-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="grid gap-4">
+            <p className="label kicker">Loggbok · Brannalarm</p>
+            <h1 className="h1">Hendelseslogg.</h1>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={`/registrer-hendelse?kode=${anleggKode}`} className="btn btn-signal">
+              Registrer hendelse <span className="arrow" aria-hidden="true">→</span>
+            </a>
+            <button onClick={eksportTilPDF} className="btn btn-line" disabled={filteredHendelser.length === 0}>
+              Eksporter til PDF
+            </button>
           </div>
         </div>
 
-        {loading && <div>Laster hendelser...</div>}
-        {error && <div className="text-red-500 mb-4">{error}</div>}
-        {!loading && !error && (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border text-sm text-gray-900">
-              <thead>
-                <tr className="bg-gray-200 text-gray-900 font-semibold">
-                  <th className="px-3 py-2 border">Tidspunkt</th>
-                  <th className="px-3 py-2 border">Type</th>
-                  <th className="px-3 py-2 border">Årsak</th>
-                  <th className="px-3 py-2 border">Registrert av</th>
-                  <th className="px-3 py-2 border">Kommentar</th>
-                  <th className="px-3 py-2 border">Feiltype</th>
-                  <th className="px-3 py-2 border">Enhet</th>
-                  <th className="px-3 py-2 border">Utkobling tid</th>
-                  <th className="px-3 py-2 border">Utkobling uendelig</th>
-                  <th className="px-3 py-2 border">Firma</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredHendelser.length === 0 ? (
+        {/* Filters */}
+        <div className="flex flex-wrap items-end gap-4 border-b border-ink pb-5">
+          <label className="field min-w-[9rem] flex-1 sm:flex-none">
+            <span className="label text-steel">År</span>
+            <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="input">
+              <option value="alle">Alle år</option>
+              {availableYears.map(year => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field min-w-[11rem] flex-1 sm:flex-none">
+            <span className="label text-steel">Type</span>
+            <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} className="input">
+              {HENDELSE_TYPER.map(type => (
+                <option key={type.value} value={type.value}>{type.label}</option>
+              ))}
+            </select>
+          </label>
+          <p className="label w-full text-steel sm:ml-auto sm:w-auto" aria-live="polite">
+            {filteredHendelser.length} hendelser
+          </p>
+        </div>
+
+        {loading && <p className="label text-steel">Laster hendelser …</p>}
+        {error && <p className="note note-err">{error}</p>}
+
+        {!loading && !error && filteredHendelser.length === 0 && (
+          <p className="note">Ingen hendelser funnet med valgte filtre.</p>
+        )}
+
+        {!loading && !error && filteredHendelser.length > 0 && (
+          <>
+            {/* Phones: one card per event */}
+            <ul className="grid gap-3 md:hidden">
+              {filteredHendelser.map((h) => (
+                <li key={h.id} className={`panel grid gap-2 p-4 ${alarmish(h.type) ? 'border-l-[3px] border-l-signal' : ''}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`tag ${alarmish(h.type) ? 'tag-alarm' : ''}`}>{typeLabel(h.type)}</span>
+                    <span className="label text-steel">{fmt(h.tidspunkt)}</span>
+                  </div>
+                  {h.arsak && <p className="font-semibold">{h.arsak}</p>}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[.9375rem]">
+                    {h.enhet && (<><dt className="muted">Enhet</dt><dd className="font-mono">{h.enhet}</dd></>)}
+                    {h.feiltype && (<><dt className="muted">Feil</dt><dd>{h.feiltype}</dd></>)}
+                    {utkobling(h) && (<><dt className="muted">Utkoblet</dt><dd>{utkobling(h)}</dd></>)}
+                    {h.firma && (<><dt className="muted">Firma</dt><dd>{h.firma}</dd></>)}
+                    {h.registrert_av && (<><dt className="muted">Av</dt><dd>{h.registrert_av}</dd></>)}
+                  </dl>
+                  {h.kommentar && <p className="muted border-t border-line pt-2 text-[.9375rem]">{h.kommentar}</p>}
+                </li>
+              ))}
+            </ul>
+
+            {/* Tablet/desktop: table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="table">
+                <thead>
                   <tr>
-                    <td colSpan={10} className="text-center py-4">Ingen hendelser funnet med valgte filtre.</td>
+                    <th>Tidspunkt</th>
+                    <th>Type</th>
+                    <th>Årsak</th>
+                    <th>Enhet</th>
+                    <th>Feiltype</th>
+                    <th>Utkoblet</th>
+                    <th>Registrert av</th>
+                    <th>Firma</th>
+                    <th>Kommentar</th>
                   </tr>
-                ) : (
-                  filteredHendelser.map((h, idx) => (
-                    <tr key={h.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                      <td className="border px-3 py-2">{h.tidspunkt ? new Date(h.tidspunkt).toLocaleString() : ""}</td>
-                      <td className="border px-3 py-2">{h.type}</td>
-                      <td className="border px-3 py-2">{h.arsak}</td>
-                      <td className="border px-3 py-2">{h.registrert_av}</td>
-                      <td className="border px-3 py-2">{h.kommentar}</td>
-                      <td className="border px-3 py-2">{h.feiltype || ""}</td>
-                      <td className="border px-3 py-2">{h.enhet || ""}</td>
-                      <td className="border px-3 py-2">{h.utkobling_tid !== undefined && h.utkobling_tid !== null ? h.utkobling_tid + " min" : ""}</td>
-                      <td className="border px-3 py-2">{h.utkobling_uendelig === true ? "Ja" : h.utkobling_uendelig === false ? "Nei" : ""}</td>
-                      <td className="border px-3 py-2">{h.firma || ""}</td>
+                </thead>
+                <tbody>
+                  {filteredHendelser.map((h) => (
+                    <tr key={h.id}>
+                      <td className="whitespace-nowrap font-mono text-[.875rem]">{fmt(h.tidspunkt)}</td>
+                      <td><span className={`tag ${alarmish(h.type) ? 'tag-alarm' : ''}`}>{typeLabel(h.type)}</span></td>
+                      <td>{h.arsak}</td>
+                      <td className="font-mono">{h.enhet || ''}</td>
+                      <td>{h.feiltype || ''}</td>
+                      <td className="whitespace-nowrap">{utkobling(h)}</td>
+                      <td>{h.registrert_av}</td>
+                      <td>{h.firma || ''}</td>
+                      <td className="muted min-w-[14rem]">{h.kommentar}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
-    </main>
+    </PortalShell>
   );
-} 
+}

@@ -1,0 +1,10 @@
+# Kontrollportal på Netlify (Next.js oppdages automatisk; API-rutene blir Netlify Functions).
+# Miljøvariabler settes i Netlify → Site configuration → Environment variables (ikke her):
+#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+#   FIREBASE_SYNC_API_KEY, (valgfritt) NEXT_PUBLIC_FIRECTRL_URL. Microsoft-innlogging er alltid på.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"

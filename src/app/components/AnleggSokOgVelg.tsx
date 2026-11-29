@@ -83,100 +83,98 @@ export default function AnleggSokOgVelg({ onSelect }: { onSelect: (anlegg: Anleg
   }
 
   return (
-    <div className="mb-4">
-      <label className="block font-bold mb-1 text-black">Søk etter eksisterende anlegg</label>
-      <input
-        type="text"
-        value={sok}
-        onChange={e => setSok(e.target.value)}
-        className="border-2 border-gray-400 rounded px-4 py-3 w-full text-black placeholder-gray-600 bg-white focus:border-blue-600 focus:outline-none text-lg font-medium"
-        placeholder="Skriv inn navn på anlegg"
-      />
-      {loading && <div className="text-gray-500 mt-2">Laster...</div>}
+    <div className="grid gap-3">
+      <label className="field">
+        <span className="field-label">Søk etter eksisterende anlegg</span>
+        <input
+          type="text"
+          value={sok}
+          onChange={e => setSok(e.target.value)}
+          className="input"
+          placeholder="Skriv inn navn på anlegg"
+        />
+        <span className="field-hint">Skriv minst tre tegn.</span>
+      </label>
+      {loading && <p className="label text-steel">Søker …</p>}
       {sokResultat.length > 0 && (
-        <ul className="border rounded bg-white mt-1 max-h-40 overflow-y-auto">
+        <ul className="max-h-60 overflow-y-auto border border-line bg-white">
           {sokResultat.map(anlegg => (
-            <li
-              key={anlegg.id}
-              className="px-3 py-2 hover:bg-blue-100 cursor-pointer text-gray-900"
-              onClick={() => handleAnleggSelect(anlegg)}
-            >
-              <div className="flex justify-between items-center">
-                <span>{anlegg.navn} {anlegg.adresse && `- ${anlegg.adresse}`}</span>
+            <li key={anlegg.id} className="border-b border-line last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-paper"
+                onClick={() => handleAnleggSelect(anlegg)}
+              >
+                <span>
+                  <span className="font-semibold">{anlegg.navn}</span>
+                  {anlegg.adresse && <span className="text-steel"> · {anlegg.adresse}</span>}
+                </span>
                 {anlegg.source === 'anlegg_ikke_linket' && (
-                  <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
-                    Ikke linket
-                  </span>
+                  <span className="tag tag-alarm">Ikke linket</span>
                 )}
-              </div>
+              </button>
             </li>
           ))}
         </ul>
       )}
       {sok.length > 2 && !loading && sokResultat.length === 0 && !showNewFacilityForm && (
-        <div className="text-gray-500 mt-2 flex flex-col gap-2">
-          <span>Ingen anlegg funnet. Vil du opprette et nytt anlegg?</span>
+        <div className="grid justify-items-start gap-3">
+          <p className="muted">Ingen anlegg funnet. Vil du opprette et nytt?</p>
           <button
             type="button"
-            className="mt-2 px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 w-fit"
+            className="btn btn-ink"
             onClick={handleCreateNewFacility}
           >
             Registrer nytt anlegg
           </button>
         </div>
       )}
-      
+
       {showNewFacilityForm && (
-        <div className="mt-4 p-4 border border-blue-200 rounded-lg bg-blue-50">
-          <h3 className="font-semibold text-blue-900 mb-3">Opprett nytt anlegg</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Anleggsnavn
-              </label>
-              <input
-                type="text"
-                value={newFacilityName}
-                onChange={(e) => setNewFacilityName(e.target.value)}
-                className="border rounded px-3 py-2 w-full text-gray-900"
-                placeholder="Skriv inn anleggsnavn"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Adresse (valgfritt)
-              </label>
-              <input
-                type="text"
-                value={newFacilityAddress}
-                onChange={(e) => setNewFacilityAddress(e.target.value)}
-                className="border rounded px-3 py-2 w-full text-gray-900"
-                placeholder="Skriv inn adresse"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleSubmitNewFacility}
-                disabled={!newFacilityName.trim()}
-                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
-              >
-                Legg til i skjema
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelNewFacility}
-                className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
-              >
-                Avbryt
-              </button>
-            </div>
-            <p className="text-xs text-blue-700">
-              Anlegget vil bli lagt til i skjemaet nedenfor. Du må fortsatt velge type(r) og kode før registrering.
-            </p>
+        <div className="grid gap-4 border border-line bg-paper p-4 sm:p-5">
+          <h3 className="label text-steel">Opprett nytt anlegg</h3>
+          <label className="field">
+            <span className="field-label">Anleggsnavn</span>
+            <input
+              type="text"
+              value={newFacilityName}
+              onChange={(e) => setNewFacilityName(e.target.value)}
+              className="input"
+              placeholder="Skriv inn anleggsnavn"
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Adresse <span className="field-hint">(valgfritt)</span></span>
+            <input
+              type="text"
+              value={newFacilityAddress}
+              onChange={(e) => setNewFacilityAddress(e.target.value)}
+              className="input"
+              placeholder="Skriv inn adresse"
+            />
+          </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleSubmitNewFacility}
+              disabled={!newFacilityName.trim()}
+              className="btn btn-ink"
+            >
+              Legg til i skjema
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelNewFacility}
+              className="btn btn-line"
+            >
+              Avbryt
+            </button>
           </div>
+          <p className="field-hint">
+            Anlegget legges inn i skjemaet under. Du må fortsatt velge type(r) og kode før du registrerer.
+          </p>
         </div>
       )}
     </div>
   )
-} 
+}

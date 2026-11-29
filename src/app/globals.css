@@ -1,32 +1,146 @@
 @import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* ==========================================================================
+   Kontrollportal – BSV "Nordic Industrial" design tokens.
+   Same tokens as the BSV website (BSV-Website-2.0/src/styles/global.css).
+   Sharp corners, off-white paper, charcoal ink, one orange accent.
+   ========================================================================== */
+
+@theme {
+  --color-ink: #121314;
+  --color-graphite: #232527;
+  --color-graphite-2: #2e3133;
+  --color-steel: #5d6166;
+  --color-mist: #9a9ea3;
+  --color-line: #d8d5cf;
+  --color-paper: #f3f1ed;
+  --color-paper-2: #e9e6e0;
+  --color-white: #ffffff;
+  --color-signal: #f36f21;
+  --color-signal-ink: #a8420d;
+  --color-ok: #2f6b3a;
+  --color-danger: #b42318;
+
+  --font-sans: "Schibsted Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --margin: clamp(1.25rem, 3.6vw, 3.5rem);
+  --header-h: 4.25rem;
+  --fs-h1: clamp(2rem, 1.4rem + 2.8vw, 3.75rem);
+  --fs-h2: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  --fs-label: 0.75rem;
 }
+@media (max-width: 639px) { :root { --fs-label: 0.8125rem; } }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-
-html {
-  color-scheme: light only;
-}
+html { color-scheme: light only; -webkit-text-size-adjust: 100%; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.6;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-input::placeholder {
-  color: #6b7280;
-  opacity: 1;
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: var(--color-signal); color: var(--color-white); }
+:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 3px; }
+
+input::placeholder, textarea::placeholder { color: #8b8f94; opacity: 1; }
+
+@layer components {
+  .wrap { width: 100%; max-width: 1680px; margin-inline: auto; padding-inline: var(--margin); }
+
+  /* Mono technical label: "ANLEGG", "01 — HENDELSER" */
+  .label {
+    font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.3;
+  }
+  .kicker { display: inline-flex; align-items: center; gap: .6rem; color: var(--color-signal-ink); }
+  .kicker::before { content: ""; width: .5rem; height: .5rem; background: var(--color-signal); }
+
+  .h1 { font-size: var(--fs-h1); letter-spacing: -0.04em; line-height: 1; }
+  .h1 .sub, .h2 .sub { color: #74787d; }
+  .h2 { font-size: var(--fs-h2); letter-spacing: -0.03em; }
+  .lead { font-size: clamp(1.0625rem, 1rem + .35vw, 1.25rem); line-height: 1.5; color: #2c2f32; }
+  .muted { color: var(--color-steel); }
+
+  /* Buttons — sharp, no radius, no gradients */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .75rem;
+    min-height: 3rem; padding: 0 1.25rem; border: 1px solid transparent; border-radius: 0;
+    font-weight: 550; font-size: 1rem; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer;
+    transition: background-color .25s var(--ease-out-quart), color .25s var(--ease-out-quart), border-color .25s var(--ease-out-quart);
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn .arrow { transition: transform .35s var(--ease-out-quart); }
+  .btn:hover:not(:disabled) .arrow { transform: translateX(4px); }
+  .btn-signal { background: var(--color-signal); color: var(--color-ink); }
+  .btn-signal:hover:not(:disabled) { background: var(--color-ink); color: var(--color-white); }
+  .btn-ink { background: var(--color-ink); color: var(--color-white); }
+  .btn-ink:hover:not(:disabled) { background: var(--color-signal); color: var(--color-ink); }
+  .btn-line { border-color: currentColor; background: transparent; }
+  .btn-line:hover:not(:disabled) { background: var(--color-ink); color: var(--color-white); border-color: var(--color-ink); }
+  .btn-block { width: 100%; }
+
+  .link-u { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .link-u:hover { color: var(--color-signal-ink); }
+
+  /* Form fields */
+  .field { display: grid; gap: .4rem; }
+  .field-label { font-weight: 550; font-size: .9375rem; }
+  .field-hint { color: var(--color-steel); font-size: .8125rem; font-weight: 400; }
+  .input {
+    width: 100%; min-height: 3.25rem; padding: .8rem .9rem;
+    background: var(--color-white); border: 1px solid #c9c5be; border-radius: 0;
+    font: inherit; font-size: 1rem; color: var(--color-ink);
+    transition: border-color .2s, box-shadow .2s; appearance: none; -webkit-appearance: none;
+  }
+  textarea.input { min-height: 7rem; line-height: 1.5; resize: vertical; }
+  select.input {
+    padding-right: 2.5rem; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23121314' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+  }
+  .input:hover { border-color: var(--color-steel); }
+  .input:focus-visible { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgba(243,111,33,.35); }
+  .check { display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; }
+  .check input {
+    appearance: none; -webkit-appearance: none; width: 1.25rem; height: 1.25rem; margin: 0; border-radius: 0; flex: none;
+    border: 1.5px solid var(--color-ink); background: var(--color-white) no-repeat center / .8rem; cursor: pointer;
+  }
+  .check input:checked {
+    background-color: var(--color-signal); border-color: var(--color-signal);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23121314' stroke-width='2'/%3E%3C/svg%3E");
+  }
+
+  /* Surfaces */
+  .panel { background: var(--color-white); border: 1px solid var(--color-line); }
+  .panel-top { border-top: 2px solid var(--color-signal); }
+  .rule { border-top: 1px solid var(--color-line); }
+
+  /* Status messages */
+  .note { padding: .9rem 1rem; border-left: 3px solid var(--color-signal); background: var(--color-paper-2); font-size: .9375rem; }
+  .note-ok { border-left-color: var(--color-ok); background: #e6efe7; }
+  .note-err { border-left-color: var(--color-danger); background: #f7e4e2; color: #7a1a12; }
+
+  /* Data table */
+  .table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+  .table th { text-align: left; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--color-steel); padding: .75rem; border-bottom: 1px solid var(--color-ink); white-space: nowrap; }
+  .table td { padding: .8rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+  .table tbody tr:hover { background: var(--color-paper); }
+
+  .tag { display: inline-block; padding: .15rem .45rem; border: 1px solid var(--color-line); background: var(--color-paper); font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  .tag-alarm { border-color: var(--color-signal); color: var(--color-signal-ink); background: #fbe7da; }
 }

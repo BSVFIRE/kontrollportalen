@@ -4,32 +4,15 @@ import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import type { AnleggsType } from '@/lib/supabase'
+import PortalShell from '../components/PortalShell'
 
-const TYPE_ICONS: Record<AnleggsType, { icon: string; label: string }> = {
-  brannalarm: {
-    icon: '🔔',
-    label: 'Brannalarm'
-  },
-  sprinkler: {
-    icon: '💧',
-    label: 'Sprinkler'
-  },
-  roykluker: {
-    icon: '💨',
-    label: 'Røykluker'
-  },
-  slukkeutstyr: {
-    icon: '🧯',
-    label: 'Slukkeutstyr'
-  },
-  ventilasjon: {
-    icon: '🌪️',
-    label: 'Ventilasjon'
-  },
-  romningsveier: {
-    icon: '🚪',
-    label: 'Rømningsveier'
-  }
+const TYPE_LABELS: Record<AnleggsType, string> = {
+  brannalarm: 'Brannalarm',
+  sprinkler: 'Sprinkler',
+  roykluker: 'Røykluker',
+  slukkeutstyr: 'Slukkeutstyr',
+  ventilasjon: 'Ventilasjon',
+  romningsveier: 'Rømningsveier',
 }
 
 function VelgTypeContent() {
@@ -71,59 +54,52 @@ function VelgTypeContent() {
     }
   }
 
-  if (loading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div>Laster inn...</div>
-      </main>
-    )
-  }
-
-  if (error) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-red-500">{error}</div>
-      </main>
-    )
-  }
-
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-2xl w-full p-8">
-        <h1 className="text-3xl font-bold text-center mb-8 text-gray-900">
-          Velg Logbok
-        </h1>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {anleggsTyper.map((type) => (
-            <button
-              key={type}
-              onClick={() => handleTypeClick(type)}
-              className={`p-6 text-center border rounded-lg shadow-sm hover:shadow-md transition-shadow
-                ${type === 'brannalarm' ? 'bg-white hover:bg-gray-50' : 'bg-gray-100 cursor-not-allowed'}
-              `}
-              disabled={type !== 'brannalarm'}
-            >
-              <div className="text-4xl mb-2">{TYPE_ICONS[type].icon}</div>
-              <div className="font-medium text-gray-900">{TYPE_ICONS[type].label}</div>
-              {type !== 'brannalarm' && (
-                <div className="mt-2 text-sm text-gray-500">Under utvikling</div>
-              )}
-            </button>
-          ))}
+    <PortalShell narrow back={{ href: `/anlegg?kode=${kode}`, label: 'Anlegget' }}>
+      <div className="grid gap-8">
+        <div className="grid gap-4">
+          <p className="label kicker">Registrer hendelse</p>
+          <h1 className="h1">Velg <span className="sub">loggbok.</span></h1>
         </div>
+
+        {loading && <p className="label text-steel">Laster inn …</p>}
+        {error && <p className="note note-err">{error}</p>}
+
+        {!loading && !error && (
+          <ul className="grid border-t border-ink">
+            {anleggsTyper.map((type) => {
+              const active = type === 'brannalarm'
+              return (
+                <li key={type} className="border-b border-line">
+                  <button
+                    type="button"
+                    onClick={() => handleTypeClick(type)}
+                    disabled={!active}
+                    className={`flex w-full items-center justify-between gap-4 py-5 text-left text-xl font-semibold tracking-tight ${
+                      active ? 'hover:text-signal-ink' : 'cursor-not-allowed text-mist'
+                    }`}
+                  >
+                    <span>{TYPE_LABELS[type]}</span>
+                    {active ? (
+                      <span className="text-signal" aria-hidden="true">→</span>
+                    ) : (
+                      <span className="tag">Under utvikling</span>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
-    </main>
+    </PortalShell>
   )
 }
 
 export default function VelgTypePage() {
   return (
-    <Suspense fallback={
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div>Laster inn...</div>
-      </main>
-    }>
+    <Suspense fallback={<PortalShell narrow><p className="label text-steel">Laster inn …</p></PortalShell>}>
       <VelgTypeContent />
     </Suspense>
   )
-} 
+}

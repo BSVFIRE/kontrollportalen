@@ -3,6 +3,9 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import PortalShell from '../components/PortalShell'
+import MicrosoftLogin from '../components/MicrosoftLogin'
+import { useBsvUser, userName } from '@/lib/auth'
 
 const HENDELSE_TYPER = [
   { value: 'brannalarm', label: 'Brannalarm' },
@@ -26,8 +29,6 @@ const FEIL_TYPER = [
   'Annet',
 ]
 
-const KONTROLL_PASSWORD = 'BsvFire!'
-
 function RegistrerHendelseContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -49,9 +50,17 @@ function RegistrerHendelseContent() {
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
   const [firma, setFirma] = useState('')
-  const [kontrollPassword, setKontrollPassword] = useState('')
-  const [kontrollAuthenticated, setKontrollAuthenticated] = useState(false)
-  const [kontrollPasswordError, setKontrollPasswordError] = useState('')
+
+  // «Kontroll» requires Microsoft login (BSV account). The old shared password was removed at launch (29.11.2026).
+  const { user: bsvUser, rejected: msRejected } = useBsvUser()
+  const kontrollOk = Boolean(bsvUser)
+
+  // Logged-in BSV user: prefill name and company for kontroll/utbedringer.
+  useEffect(() => {
+    if (!bsvUser || (type !== 'kontroll' && type !== 'utbedringer')) return
+    setRegistrertAv((v) => v || userName(bsvUser))
+    setFirma((v) => v || 'Brannteknisk Service og Vedlikehold AS')
+  }, [bsvUser, type])
 
   // Hent anlegg_id basert på unik kode
   const [anleggId, setAnleggId] = useState<string | null>(null)
@@ -86,30 +95,12 @@ function RegistrerHendelseContent() {
     setTid(timeStr);
   }, []);
 
-  // Reset kontroll authentication when type changes
-  useEffect(() => {
-    if (type !== 'kontroll') {
-      setKontrollAuthenticated(false)
-      setKontrollPassword('')
-      setKontrollPasswordError('')
-    }
-  }, [type])
-
-  const handleKontrollPasswordClick = () => {
-    if (kontrollPassword === KONTROLL_PASSWORD) {
-      setKontrollAuthenticated(true)
-      setKontrollPasswordError('')
-    } else {
-      setKontrollPasswordError('Feil passord')
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
     // Check if kontroll type requires authentication
-    if (type === 'kontroll' && !kontrollAuthenticated) {
-      setError('Du må autentisere for å registrere kontroll-hendelser')
+    if (type === 'kontroll' && !kontrollOk) {
+      setError('Du må logge inn for å registrere kontroll-hendelser')
       return
     }
     
@@ -165,8 +156,6 @@ function RegistrerHendelseContent() {
       setUtkoblingTid('')
       setUtkoblingUendelig(false)
       setFirma('')
-      setKontrollPassword('')
-      setKontrollAuthenticated(false)
     } catch (err) {
       setError('Kunne ikke registrere hendelse')
       console.error(err)
@@ -175,187 +164,161 @@ function RegistrerHendelseContent() {
     }
   }
 
+  const typeLabel = HENDELSE_TYPER.find((t) => t.value === type)?.label ?? type
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-lg w-full p-8 bg-white rounded-lg shadow space-y-6">
-        <h1 className="text-2xl font-bold text-center">Registrer hendelse</h1>
-        <div>
-          <label className="block font-medium mb-1 text-gray-900">Velg type(r)</label>
-          <select
-            className="w-full border rounded px-3 py-2 text-gray-900 bg-white"
-            value={type}
-            onChange={e => setType(e.target.value)}
-          >
-            {HENDELSE_TYPER.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+    <PortalShell narrow back={{ href: `/anlegg?kode=${anleggKode}`, label: 'Anlegget' }}>
+      <div className="grid gap-8">
+        <div className="grid gap-4">
+          <p className="label kicker">Loggbok · Brannalarm</p>
+          <h1 className="h1">Registrer <span className="sub">hendelse.</span></h1>
         </div>
+
+        <fieldset className="grid gap-3">
+          <legend className="field-label mb-3">Hva har skjedd?</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {HENDELSE_TYPER.map((opt) => (
+              <label key={opt.value} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  name="hendelsestype"
+                  value={opt.value}
+                  checked={type === opt.value}
+                  onChange={() => { setType(opt.value); setSuccess(false) }}
+                  className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
+                />
+                <span className="flex min-h-12 items-center justify-center border border-[#c9c5be] bg-white px-2 text-center text-[.9375rem] font-medium transition-colors peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal hover:border-ink">
+                  {opt.label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         {success ? (
-          <div className="text-green-600 text-center space-y-4">
-            <p>Hendelsen er registrert!</p>
-            <button
-              className="w-full py-2 px-4 rounded bg-indigo-600 text-white font-semibold"
-              onClick={() => setSuccess(false)}
-            >
+          <div className="grid gap-4">
+            <p className="note note-ok text-base"><strong>Registrert.</strong> Hendelsen er lagret i loggen.</p>
+            <button className="btn btn-signal btn-block" onClick={() => setSuccess(false)}>
               Registrer ny hendelse
             </button>
-            <button
-              className="w-full py-2 px-4 rounded bg-gray-200 text-gray-800 font-semibold"
-              onClick={() => router.push(`/logg?kode=${anleggKode}`)}
-            >
+            <button className="btn btn-line btn-block" onClick={() => router.push(`/logg?kode=${anleggKode}`)}>
               Gå til hendelseslogg
             </button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <label className="block font-medium mb-1 text-gray-900">Dato</label>
-                <input type="date" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={dato} onChange={e => setDato(e.target.value)} required />
-              </div>
-              <div className="flex-1">
-                <label className="block font-medium mb-1 text-gray-900">Tid (24-timers) <span title="Bruk 24-timers format, eks. 14:30 for 2:30 PM">ℹ️</span></label>
-                <input 
-                  type="time" 
-                  className="w-full border rounded px-3 py-2 text-gray-900 bg-white" 
-                  value={tid} 
-                  onChange={e => setTid(e.target.value)} 
-                  required 
+          <form className="panel panel-top grid gap-5 p-5 sm:p-8" onSubmit={handleSubmit}>
+            <p className="label text-steel">{typeLabel}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="field">
+                <span className="field-label">Dato</span>
+                <input type="date" className="input" value={dato} onChange={e => setDato(e.target.value)} required />
+              </label>
+              <label className="field">
+                <span className="field-label">Klokkeslett</span>
+                <input
+                  type="time"
+                  className="input"
+                  value={tid}
+                  onChange={e => setTid(e.target.value)}
+                  required
                   step="60"
                   pattern="[0-9]{2}:[0-9]{2}"
-                  title="Bruk 24-timers format (HH:MM)"
+                  title="Bruk 24-timers format (TT:MM)"
                 />
-              </div>
+              </label>
             </div>
             {(type === 'brannalarm' || type === 'forvarsel' || type === 'utkobling') && (
-              <div>
-                <label className="block font-medium mb-1 text-gray-900">Enhet <span title="Enhet som har meldt om alarm eller forvarsel, eks. 01.001">ℹ️</span></label>
-                <input type="text" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={enhet} onChange={e => setEnhet(e.target.value)} required />
-              </div>
+              <label className="field">
+                <span className="field-label">Enhet <span className="field-hint">– enheten som meldte, f.eks. 01.001</span></span>
+                <input type="text" inputMode="decimal" className="input font-mono" value={enhet} onChange={e => setEnhet(e.target.value)} required />
+              </label>
             )}
             {type === 'utkobling' && (
-              <div>
-                <label className="block font-medium mb-1 text-gray-900">Sløyfe/Sone</label>
-                <input type="text" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={sloyfeSone} onChange={e => setSloyfeSone(e.target.value)} />
-                <div className="flex items-center gap-2 mt-2 text-gray-900">
-                  <label className="flex items-center gap-2">
+              <div className="grid gap-3">
+                <label className="field">
+                  <span className="field-label">Sløyfe/sone</span>
+                  <input type="text" className="input" value={sloyfeSone} onChange={e => setSloyfeSone(e.target.value)} />
+                </label>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <label className="check">
                     <input type="checkbox" checked={utkoblingUendelig} onChange={e => setUtkoblingUendelig(e.target.checked)} />
-                    Koblet ut uendelig
+                    Koblet ut på ubestemt tid
                   </label>
                   {!utkoblingUendelig && (
-                    <>
-                      <span>|</span>
-                      <label className="flex items-center gap-2">
-                        Koblet ut på tid?
-                        <input type="number" min="1" className="w-20 border rounded px-2 py-1" value={utkoblingTid} onChange={e => setUtkoblingTid(e.target.value)} />
-                        min
-                      </label>
-                    </>
+                    <label className="flex items-center gap-2">
+                      Koblet ut i
+                      <input type="number" min="1" inputMode="numeric" className="input w-24 min-h-11" value={utkoblingTid} onChange={e => setUtkoblingTid(e.target.value)} />
+                      min
+                    </label>
                   )}
                 </div>
               </div>
             )}
             {type === 'feil' && (
-              <div>
-                <label className="block font-medium mb-1 text-gray-900">Type feil</label>
-                <select className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={feiltype} onChange={e => setFeiltype(e.target.value)} required>
+              <label className="field">
+                <span className="field-label">Type feil</span>
+                <select className="input" value={feiltype} onChange={e => setFeiltype(e.target.value)} required>
                   <option value="">Velg type</option>
                   {FEIL_TYPER.map(opt => (
                     <option key={opt} value={opt}>{opt}</option>
                   ))}
                 </select>
+              </label>
+            )}
+            <label className="field">
+              <span className="field-label">Årsak</span>
+              <input type="text" className="input" value={arsak} onChange={e => setArsak(e.target.value)} required />
+            </label>
+            <label className="field">
+              <span className="field-label">Registrert av</span>
+              <input type="text" autoComplete="name" className="input" value={registrertAv} onChange={e => setRegistrertAv(e.target.value)} required />
+            </label>
+            <label className="field">
+              <span className="field-label">Kommentar <span className="field-hint">– valgfritt</span></span>
+              <textarea className="input" value={kommentar} onChange={e => setKommentar(e.target.value)} />
+            </label>
+            {(type === 'kontroll' || type === 'utbedringer') && (
+              <label className="field">
+                <span className="field-label">Firma</span>
+                <input type="text" autoComplete="organization" className="input" value={firma} onChange={e => setFirma(e.target.value)} required={type === 'kontroll' || type === 'utbedringer'} />
+              </label>
+            )}
+
+            {/* Kontroll requires BSV login (Microsoft) */}
+            {type === 'kontroll' && !kontrollOk && (
+              <div className="border border-signal bg-[#fbe7da] p-4">
+                <MicrosoftLogin title="Krever innlogging" text="Kontroll registreres av BSV. Logg inn med e-postkontoen din i BSV, samme som i Outlook." rejected={msRejected} />
               </div>
             )}
-            <div>
-              <label className="block font-medium mb-1 text-gray-900">Årsak</label>
-              <input type="text" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={arsak} onChange={e => setArsak(e.target.value)} required />
-            </div>
-            <div>
-              <label className="block font-medium mb-1 text-gray-900">Registrert av</label>
-              <input type="text" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={registrertAv} onChange={e => setRegistrertAv(e.target.value)} required />
-            </div>
-            <div>
-              <label className="block font-medium mb-1 text-gray-900">Kommentar</label>
-              <textarea className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={kommentar} onChange={e => setKommentar(e.target.value)} />
-            </div>
-            { (type === 'kontroll' || type === 'utbedringer') && (
-              <div>
-                <label className="block font-medium mb-1 text-gray-900">Firma</label>
-                <input type="text" className="w-full border rounded px-3 py-2 text-gray-900 bg-white" value={firma} onChange={e => setFirma(e.target.value)} required={type === 'kontroll' || type === 'utbedringer'} />
-              </div>
+            {type === 'kontroll' && kontrollOk && (
+              <p className="note note-ok">Innlogget{bsvUser ? ` som ${userName(bsvUser)}` : ''} for kontroll-hendelser.</p>
             )}
-            {error && <div className="text-red-500 text-center">{error}</div>}
+
+            {error && <p className="note note-err">{error}</p>}
             <button
               type="submit"
-              className="w-full py-2 px-4 rounded bg-indigo-600 text-white font-semibold"
-              disabled={loading || (type === 'kontroll' && !kontrollAuthenticated)}
+              className="btn btn-signal btn-block"
+              disabled={loading || (type === 'kontroll' && !kontrollOk)}
             >
-              {loading ? 'Sender...' : 'Registrer hendelse'}
+              {loading ? 'Lagrer …' : 'Registrer hendelse'}
             </button>
             <button
               type="button"
-              className="w-full py-2 px-4 rounded bg-gray-200 text-gray-800 font-semibold mt-2"
+              className="btn btn-line btn-block"
               onClick={() => router.push(`/logg?kode=${anleggKode}`)}
             >
               Gå til hendelseslogg
             </button>
           </form>
         )}
-
-        {/* Kontroll password authentication - outside main form */}
-        {type === 'kontroll' && !kontrollAuthenticated && (
-          <div className="p-4 border border-yellow-300 bg-yellow-50 rounded-lg">
-            <h3 className="font-medium text-yellow-800 mb-2">Autentisering påkrevd</h3>
-            <p className="text-sm text-yellow-700 mb-3">
-              For å registrere kontroll-hendelser må du oppgi admin-passord.
-            </p>
-            <div className="space-y-3">
-              <input
-                type="password"
-                placeholder="Skriv inn admin-passord"
-                value={kontrollPassword}
-                onChange={e => setKontrollPassword(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md text-gray-700 placeholder-gray-500"
-                onKeyPress={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    handleKontrollPasswordClick()
-                  }
-                }}
-              />
-              {kontrollPasswordError && (
-                <div className="text-red-600 text-sm">{kontrollPasswordError}</div>
-              )}
-              <button
-                type="button"
-                onClick={handleKontrollPasswordClick}
-                className="w-full py-2 px-4 rounded bg-yellow-600 text-white font-semibold hover:bg-yellow-700"
-              >
-                Autentiser
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Show success message when kontroll is authenticated */}
-        {type === 'kontroll' && kontrollAuthenticated && (
-          <div className="p-3 border border-green-300 bg-green-50 rounded-lg">
-            <p className="text-green-800 text-sm">✓ Autentisert for kontroll-hendelser</p>
-          </div>
-        )}
       </div>
-    </main>
+    </PortalShell>
   )
 }
 
 export default function RegistrerHendelseForm() {
   return (
-    <Suspense fallback={
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div>Laster inn...</div>
-      </main>
-    }>
+    <Suspense fallback={<PortalShell narrow><p className="label text-steel">Laster inn …</p></PortalShell>}>
       <RegistrerHendelseContent />
     </Suspense>
   )

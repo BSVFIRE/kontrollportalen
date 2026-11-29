@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import type { Anlegg, AnleggsType, PdfDokumentMedSentraltype } from '@/lib/supabase'
 import QRCode from 'react-qr-code'
 import AnleggSokOgVelg from '@/app/components/AnleggSokOgVelg'
+import PortalShell from '@/app/components/PortalShell'
+import Link from 'next/link'
 
 const ANLEGGS_TYPER: { value: AnleggsType; label: string }[] = [
   { value: 'brannalarm', label: 'Brannalarm' },
@@ -218,320 +220,260 @@ function AnleggContent() {
     return pdfDokumenter.filter(pdf => pdf.anleggs_type === anleggsType)
   }
 
-  if (loading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Laster...</p>
-        </div>
-      </main>
-    )
-  }
+  const Loading = () => (
+    <PortalShell narrow>
+      <p className="label text-steel">Laster anlegget …</p>
+    </PortalShell>
+  )
+
+  if (loading) return <Loading />
 
   if (error) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Feil</h1>
-          <p className="text-gray-600">{error}</p>
+      <PortalShell narrow>
+        <div className="grid gap-4">
+          <p className="label kicker">Noe gikk galt</p>
+          <h1 className="h1">Fant ikke <span className="sub">anlegget.</span></h1>
+          <p className="note note-err">{error}</p>
+          <Link href="/login" className="link-u font-semibold">Prøv en annen kode →</Link>
         </div>
-      </main>
+      </PortalShell>
     )
   }
 
   if (isRegistering && !visManuell) {
     const firectrlUrl = (process.env.NEXT_PUBLIC_FIRECTRL_URL || 'https://app.firectrl.io').replace(/\/$/, '')
     return (
-      <main className="min-h-screen p-8 bg-white">
-        <div className="max-w-xl mx-auto text-center space-y-6">
-          <div className="inline-flex w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 items-center justify-center text-2xl font-bold">?</div>
-          <h1 className="text-2xl font-bold text-gray-900">Denne etiketten er ikke tatt i bruk ennå</h1>
-          <p className="text-gray-600">
-            Kode <span className="font-mono font-semibold text-gray-900">{kode}</span> er ikke koblet til noe anlegg.
-            Hvis etiketten nettopp ble hengt opp, kobler teknikeren den til anlegget i FireCtrl – prøv igjen om litt.
-          </p>
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-5 text-left space-y-3">
-            <p className="text-sm font-semibold text-gray-900">Er du tekniker fra BSV?</p>
-            <p className="text-sm text-gray-600">Koble etiketten til riktig anlegg her. Du blir bedt om å logge inn i FireCtrl.</p>
-            <a href={`${firectrlUrl}/qr/${kode}`}
-              className="inline-flex items-center justify-center w-full px-5 py-3 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors">
-              Koble i FireCtrl
+      <PortalShell narrow>
+        <div className="grid gap-8">
+          <div className="grid gap-4">
+            <p className="label kicker">Ukjent etikett</p>
+            <h1 className="h1">Etiketten er ikke <span className="sub">tatt i bruk ennå.</span></h1>
+            <p className="lead">
+              Kode <span className="font-mono font-semibold">{kode}</span> er ikke koblet til noe anlegg.
+              Hvis etiketten nettopp ble hengt opp, kobler teknikeren den til anlegget. Prøv igjen om litt.
+            </p>
+          </div>
+          <div className="panel panel-top grid gap-3 p-6">
+            <p className="label text-steel">Er du tekniker fra BSV?</p>
+            <p>Koble etiketten til riktig anlegg i FireCtrl. Du blir bedt om å logge inn.</p>
+            <a href={`${firectrlUrl}/qr/${kode}`} className="btn btn-ink btn-block">
+              Koble i FireCtrl <span className="arrow" aria-hidden="true">→</span>
             </a>
           </div>
           {kanRegistrereManuelt && (
-            <button type="button" onClick={() => setVisManuell(true)} className="text-sm text-gray-500 underline hover:text-gray-700">
+            <button type="button" onClick={() => setVisManuell(true)} className="link-u justify-self-start text-[.9375rem] text-steel">
               Registrer anlegget manuelt (gammel metode)
             </button>
           )}
-          <p className="text-sm text-gray-500">
-            Kunde? Ta kontakt med <a href="https://bsvfire.no/kontakt-oss/" className="text-indigo-600 underline">BSV Fire</a> hvis etiketten ikke virker.
+          <p className="muted text-[.9375rem]">
+            Kunde? Ring BSV på <a className="link-u text-ink" href="tel:+4790046600">900 46 600</a> hvis etiketten ikke virker.
           </p>
         </div>
-      </main>
+      </PortalShell>
     )
   }
 
   if (isRegistering) {
     return (
-      <main className="min-h-screen p-8 bg-white">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
-            <h1 className="text-2xl font-bold text-blue-900 mb-2">Registrer nytt anlegg</h1>
-            <p className="text-blue-700">
-              QR-koden <strong>{kode}</strong> er ikke knyttet til noe anlegg ennå. 
-              Fyll ut informasjonen nedenfor for å registrere anlegget.
+      <PortalShell narrow>
+        <div className="grid gap-8">
+          <div className="grid gap-4">
+            <p className="label kicker">Manuell registrering</p>
+            <h1 className="h1">Registrer <span className="sub">nytt anlegg.</span></h1>
+            <p className="lead">
+              QR-koden <span className="font-mono font-semibold">{kode}</span> er ikke knyttet til noe anlegg ennå.
+              Fyll ut informasjonen under for å registrere anlegget.
             </p>
           </div>
 
-          <form onSubmit={handleRegister} className="space-y-6">
+          <form onSubmit={handleRegister} className="panel panel-top grid gap-6 p-5 sm:p-8">
             <AnleggSokOgVelg onSelect={(anlegg) => {
               setNavn(anlegg.navn)
               setAdresse(anlegg.adresse || '')
             }} />
 
-            <div>
-              <label className="block text-sm font-medium text-black mb-1">
-                Velg type(r)
-              </label>
+            <fieldset className="grid gap-3">
+              <legend className="field-label mb-3">Velg loggbøker</legend>
               <div className="grid grid-cols-2 gap-2">
-                {ANLEGGS_TYPER.map(type => (
-                  <button
-                    key={type.value}
-                    type="button"
-                    onClick={() => toggleType(type.value)}
-                    className={`p-2 rounded border ${
-                      selectedTypes.includes(type.value)
-                        ? 'bg-blue-100 border-blue-500 text-blue-700'
-                        : 'bg-white border-gray-300 text-gray-700'
-                    }`}
-                  >
-                    {type.label}
-                  </button>
-                ))}
+                {ANLEGGS_TYPER.map(type => {
+                  const on = selectedTypes.includes(type.value)
+                  return (
+                    <button
+                      key={type.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleType(type.value)}
+                      className={`min-h-12 border px-3 text-[.9375rem] font-medium transition-colors ${
+                        on ? 'border-ink bg-ink text-white' : 'border-[#c9c5be] bg-white hover:border-ink'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
+                  )
+                })}
               </div>
-            </div>
+            </fieldset>
 
-            {registerError && (
-              <div className="text-red-500">{registerError}</div>
-            )}
+            {registerError && <p className="note note-err">{registerError}</p>}
 
-            <button
-              type="submit"
-              disabled={registerLoading}
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {registerLoading ? 'Registrerer...' : 'Registrer anlegg'}
+            <button type="submit" disabled={registerLoading} className="btn btn-signal btn-block">
+              {registerLoading ? 'Registrerer …' : 'Registrer anlegg'}
             </button>
           </form>
         </div>
-      </main>
+      </PortalShell>
     )
   }
 
   if (!anlegg) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Ingen kode funnet</h1>
-          <p className="text-gray-600">Skann en gyldig QR-kode for å komme i gang.</p>
+      <PortalShell narrow>
+        <div className="grid gap-4">
+          <p className="label kicker">Ingen kode</p>
+          <h1 className="h1">Skann QR-koden <span className="sub">på anlegget.</span></h1>
+          <p className="lead">Eller skriv inn koden som står under QR-koden på etiketten.</p>
+          <Link href="/login" className="btn btn-signal justify-self-start">
+            Skriv inn kode <span className="arrow" aria-hidden="true">→</span>
+          </Link>
         </div>
-      </main>
+      </PortalShell>
     )
   }
 
-  // Vis eksisterende anlegg (som før)
+  const typeLabel = (v: string) => ANLEGGS_TYPER.find(t => t.value === v)?.label || v
+  const docsTotal = (anlegg.type_logg ?? []).reduce((n, t) => n + getPdfForType(t).length, 0)
+
   return (
-    <main className="min-h-screen p-8 bg-white">
-      <div className="max-w-4xl mx-auto">
+    <PortalShell>
+      <div className="grid gap-10">
         {registerSuccess && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-            <p className="text-green-700 font-medium">
-              ✅ Anlegg registrert! Du kan nå registrere hendelser for dette anlegget.
-            </p>
-          </div>
+          <p className="note note-ok"><strong>Anlegget er registrert.</strong> Du kan nå registrere hendelser for anlegget.</p>
         )}
 
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <div className="flex justify-between items-start mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">{anlegg.navn}</h1>
-              {anlegg.adresse && (
-                <p className="text-gray-600 text-lg">{anlegg.adresse}</p>
-              )}
-              <p className="text-sm text-gray-500 mt-2">Kode: {anlegg.unik_kode}</p>
-            </div>
-            <div className="text-right">
-              <div className="bg-gray-100 p-4 rounded-lg">
-                <QRCode value={anlegg.qr_url ?? ''} size={128} />
-              </div>
+        {/* Anlegg header */}
+        <section className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="grid gap-4 lg:col-span-8">
+            <p className="label kicker">Anlegg</p>
+            <h1 className="h1">{anlegg.navn}</h1>
+            {anlegg.adresse && <p className="lead">{anlegg.adresse}</p>}
+            <div className="flex flex-wrap gap-2">
+              {(anlegg.type_logg ?? []).map(t => <span key={t} className="tag">{typeLabel(t)}</span>)}
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <h2 className="text-xl font-semibold mb-4 text-gray-900">Registrer hendelse</h2>
-              <a
-                href={`/registrer-hendelse?kode=${anlegg.unik_kode}`}
-                className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Registrer ny hendelse
-              </a>
+          <div className="hidden justify-self-end lg:col-span-4 lg:grid lg:gap-2">
+            <div className="border border-line bg-white p-3">
+              <QRCode value={anlegg.qr_url ?? ''} size={112} />
             </div>
-
-            <div>
-              <h2 className="text-xl font-semibold mb-4 text-gray-900">Se hendelser</h2>
-              <a
-                href={`/logg?kode=${anlegg.unik_kode}`}
-                className="inline-block bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                Se hendelseslogg
-              </a>
-            </div>
+            <p className="label text-center text-steel">Kode {anlegg.unik_kode}</p>
           </div>
+        </section>
 
-          {/* PDF-dokumenter */}
-          {anlegg.type_logg && anlegg.type_logg.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-lg font-semibold mb-3 text-gray-900">PDF-dokumenter</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {anlegg.type_logg.map(type => {
-                  const pdfForType = getPdfForType(type)
-                  const typeLabel = ANLEGGS_TYPER.find(t => t.value === type)?.label || type
-                  
-                  return (
-                    <div key={type} className="border rounded-lg p-4 hover:bg-gray-50">
-                      <h4 className="font-semibold text-gray-900 mb-2">{typeLabel}</h4>
-                      <p className="text-sm text-gray-600 mb-3">
-                        {pdfForType.length} PDF-dokument(er) tilgjengelig
+        {/* Primary actions */}
+        <section className="grid gap-3 sm:grid-cols-2" aria-label="Loggbok">
+          <a href={`/registrer-hendelse?kode=${anlegg.unik_kode}`} className="group grid gap-2 bg-signal p-6 text-ink transition-colors hover:bg-ink hover:text-white">
+            <span className="label">01 — Loggbok</span>
+            <span className="flex items-center justify-between text-2xl font-semibold tracking-tight">
+              Registrer hendelse <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+            </span>
+            <span className="text-[.9375rem] opacity-80">Alarm, forvarsel, feil, utkobling eller egenkontroll.</span>
+          </a>
+          <a href={`/logg?kode=${anlegg.unik_kode}`} className="group grid gap-2 border border-ink bg-white p-6 transition-colors hover:bg-ink hover:text-white">
+            <span className="label">02 — Historikk</span>
+            <span className="flex items-center justify-between text-2xl font-semibold tracking-tight">
+              Se hendelseslogg <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+            </span>
+            <span className="text-[.9375rem] opacity-80">Alle hendelser, med filter og eksport til PDF.</span>
+          </a>
+        </section>
+
+        {/* Documents */}
+        {anlegg.type_logg && anlegg.type_logg.length > 0 && (
+          <section className="grid gap-4" aria-labelledby="dok-h">
+            <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
+              <h2 id="dok-h" className="text-xl">Dokumentasjon</h2>
+              <span className="label text-steel">{docsTotal} dokumenter</span>
+            </div>
+            <ul className="grid">
+              {anlegg.type_logg.map(type => {
+                const pdfForType = getPdfForType(type)
+                return (
+                  <li key={type} className="flex items-center justify-between gap-4 border-b border-line py-4">
+                    <div>
+                      <p className="font-semibold">{typeLabel(type)}</p>
+                      <p className="muted text-[.9375rem]">
+                        {pdfForType.length > 0 ? `${pdfForType.length} dokument${pdfForType.length === 1 ? '' : 'er'}` : 'Ingen dokumenter ennå'}
                       </p>
-                      {pdfForType.length > 0 ? (
-                        <button
-                          onClick={() => openPdfModal(type)}
-                          className="w-full bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition-colors"
-                        >
-                          Se PDF-er
-                        </button>
-                      ) : (
-                        <p className="text-sm text-gray-500 italic">
-                          Ingen PDF-er tilgjengelig for denne typen
-                        </p>
-                      )}
                     </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {anlegg.type_logg && anlegg.type_logg.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-lg font-semibold mb-3 text-gray-900">Anleggstyper</h3>
-              <div className="flex flex-wrap gap-2">
-                {anlegg.type_logg.map(type => (
-                  <span
-                    key={type}
-                    className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
-                  >
-                    {ANLEGGS_TYPER.find(t => t.value === type)?.label || type}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* PDF-modal */}
-        {showPdfModal && selectedAnleggsType && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  PDF-dokumenter for {ANLEGGS_TYPER.find(t => t.value === selectedAnleggsType)?.label || selectedAnleggsType}
-                </h2>
-                <button
-                  onClick={closePdfModal}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {getPdfForType(selectedAnleggsType).map(pdf => (
-                  <div key={pdf.id} className="border rounded p-4 hover:bg-gray-50">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <h3 className="font-bold text-gray-900 text-lg mb-2">{pdf.tittel}</h3>
-                        <p className="text-sm text-gray-900 font-semibold">{pdf.sentraltype.leverandor.navn} - {pdf.sentraltype.navn}</p>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {pdf.filnavn} • {(pdf.fil_storrelse || 0 / 1024 / 1024).toFixed(1)} MB
-                        </p>
-                      </div>
-                      <div className="flex gap-2 ml-4">
-                        <a
-                          href={pdfUrls[pdf.id] || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
-                          style={{ pointerEvents: pdfUrls[pdf.id] ? 'auto' : 'none', opacity: pdfUrls[pdf.id] ? 1 : 0.5 }}
-                        >
-                          Åpne PDF
-                        </a>
-                        <a
-                          href={pdfUrls[pdf.id] || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download
-                          className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm"
-                          style={{ pointerEvents: pdfUrls[pdf.id] ? 'auto' : 'none', opacity: pdfUrls[pdf.id] ? 1 : 0.5 }}
-                        >
-                          Last ned
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {getPdfForType(selectedAnleggsType).length === 0 && (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Ingen PDF-dokumenter tilgjengelig for denne typen</p>
-                  <p className="text-sm text-gray-400 mt-2">
-                    Kontakt administrator for å få lagt til dokumentasjon
-                  </p>
-                </div>
-              )}
-
-              <div className="mt-6 text-center">
-                <button
-                  onClick={closePdfModal}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
-                >
-                  Lukk
-                </button>
-              </div>
-            </div>
-          </div>
+                    {pdfForType.length > 0 && (
+                      <button onClick={() => openPdfModal(type)} className="btn btn-line min-h-11">
+                        Vis
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         )}
+
+        <p className="label text-steel lg:hidden">Anleggskode {anlegg.unik_kode}</p>
       </div>
-    </main>
+
+      {/* PDF dialog */}
+      {showPdfModal && selectedAnleggsType && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="pdf-h" onClick={closePdfModal}>
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border-t-2 border-signal bg-paper p-5 sm:mx-4 sm:p-8" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div className="grid gap-1">
+                <p className="label text-steel">Dokumentasjon</p>
+                <h2 id="pdf-h" className="text-2xl">{typeLabel(selectedAnleggsType)}</h2>
+              </div>
+              <button onClick={closePdfModal} className="grid h-11 w-11 place-items-center text-2xl leading-none hover:text-signal-ink" aria-label="Lukk">×</button>
+            </div>
+
+            <ul className="grid border-t border-ink">
+              {getPdfForType(selectedAnleggsType).map(pdf => {
+                const url = pdfUrls[pdf.id]
+                const mb = ((pdf.fil_storrelse || 0) / 1024 / 1024).toFixed(1)
+                return (
+                  <li key={pdf.id} className="grid gap-3 border-b border-line py-4 sm:grid-cols-[1fr_auto] sm:items-center">
+                    <div className="grid gap-1">
+                      <p className="font-semibold">{pdf.tittel}</p>
+                      <p className="text-[.9375rem]">{pdf.sentraltype.leverandor.navn} · {pdf.sentraltype.navn}</p>
+                      <p className="label text-steel">{pdf.filnavn} · {mb} MB</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <a href={url || '#'} target="_blank" rel="noopener noreferrer" aria-disabled={!url}
+                        className={`btn btn-ink min-h-11 ${url ? '' : 'pointer-events-none opacity-45'}`}>
+                        Åpne
+                      </a>
+                      <a href={url || '#'} target="_blank" rel="noopener noreferrer" download aria-disabled={!url}
+                        className={`btn btn-line min-h-11 ${url ? '' : 'pointer-events-none opacity-45'}`}>
+                        Last ned
+                      </a>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+
+            {getPdfForType(selectedAnleggsType).length === 0 && (
+              <p className="note mt-4">Ingen dokumenter for denne typen ennå. Kontakt BSV for å få lagt til dokumentasjon.</p>
+            )}
+
+            <button onClick={closePdfModal} className="btn btn-line mt-6 w-full sm:w-auto">Lukk</button>
+          </div>
+        </div>
+      )}
+    </PortalShell>
   )
 }
 
 export default function AnleggPage() {
   return (
-    <Suspense fallback={
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Laster...</p>
-        </div>
-      </main>
-    }>
+    <Suspense fallback={<PortalShell narrow><p className="label text-steel">Laster anlegget …</p></PortalShell>}>
       <AnleggContent />
     </Suspense>
   )
-} 
+}
