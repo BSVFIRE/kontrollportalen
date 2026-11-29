@@ -30,17 +30,17 @@ export default function Home() {
             dokumentasjonen for anlegget.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/login" className="btn btn-signal">
-              Åpne anlegg med kode <span className="arrow" aria-hidden="true">→</span>
+            <Link href="/login?skann=1" className="btn btn-signal">
+              Skann QR-kode <span className="arrow" aria-hidden="true">→</span>
             </Link>
-            <Link href="/krav" className="btn btn-line">Eiers plikter</Link>
+            <Link href="/login" className="btn btn-line">Skriv inn kode</Link>
           </div>
         </div>
 
         <aside className="panel panel-top grid gap-4 p-6 lg:col-span-4 lg:col-start-9">
-          <p className="label text-steel">Har du ikke QR-koden for hånden?</p>
-          <p>Koden står under QR-koden på etiketten ved sentralen. Skriv den inn, så kommer du til anlegget.</p>
-          <Link href="/login" className="link-u font-semibold">Skriv inn anleggskode →</Link>
+          <p className="label text-steel">For eiere og styrer</p>
+          <p>Hva må eier av et bygg med brannalarm sørge for? Egenkontroll, årlig kontroll og kontrolljournal, kort forklart.</p>
+          <Link href="/krav" className="link-u font-semibold">Les om eiers plikter →</Link>
         </aside>
       </section>
 
