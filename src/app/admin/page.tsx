@@ -7,8 +7,6 @@ import type { Anlegg, AnleggsType, SentraltypeMedLeverandor, AnleggSentraltype }
 import Link from 'next/link'
 import AnleggSokOgVelg from '@/app/components/AnleggSokOgVelg'
 
-const ADMIN_PASSWORD = 'BsvFire!'
-
 const ANLEGGS_TYPER: { value: AnleggsType; label: string }[] = [
   { value: 'brannalarm', label: 'Brannalarm' },
   { value: 'sprinkler', label: 'Sprinkler' },
@@ -33,9 +31,6 @@ export default function AdminPage() {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [authed, setAuthed] = useState(false)
-  const [pw, setPw] = useState('')
-  const [pwError, setPwError] = useState('')
   const [valgtAnleggFraIkkeLinket, setValgtAnleggFraIkkeLinket] = useState<{ id: string, navn: string, adresse?: string } | null>(null)
   
   // Redigeringsstate
@@ -54,14 +49,6 @@ export default function AdminPage() {
   const [selectedSentraltyper, setSelectedSentraltyper] = useState<string[]>([])
   const [showSentraltypeModal, setShowSentraltypeModal] = useState(false)
   const [currentAnleggForSentraltype, setCurrentAnleggForSentraltype] = useState<Anlegg | null>(null)
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (sessionStorage.getItem('admin_authed') === 'true') {
-        setAuthed(true)
-      }
-    }
-  }, [])
 
   const hentAlleAnlegg = async () => {
     setLoadingAnlegg(true)
@@ -134,43 +121,7 @@ export default function AdminPage() {
     hentLedigeKoder()
   }, [])
 
-  const handlePwSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (pw === ADMIN_PASSWORD) {
-      setAuthed(true)
-      setPwError('')
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('admin_authed', 'true')
-      }
-    } else {
-      setPwError('Feil passord')
-    }
-  }
-
-  if (!authed) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
-        <form onSubmit={handlePwSubmit} className="bg-white p-8 rounded-lg shadow max-w-sm w-full space-y-6">
-          <h1 className="text-2xl font-bold text-center text-gray-900">Admin pålogging</h1>
-          <input
-            type="password"
-            placeholder="Skriv inn admin-passord"
-            value={pw}
-            onChange={e => setPw(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md text-gray-700 placeholder-gray-500"
-            autoFocus
-          />
-          {pwError && <div className="text-red-600 text-center text-sm">{pwError}</div>}
-          <button
-            type="submit"
-            className="w-full py-2 px-4 rounded bg-indigo-600 text-white font-semibold"
-          >
-            Logg inn
-          </button>
-        </form>
-      </main>
-    )
-  }
+  // Login is handled by src/app/admin/layout.tsx (one gate for all /admin pages).
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -458,425 +409,422 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen p-8 bg-white">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8 text-gray-900">Admin Panel - Kontrollportal</h1>
+    <div className="grid gap-12">
+      {/* Sidetittel */}
+      <div className="grid gap-4">
+        <p className="label kicker">Admin</p>
+        <h1 className="h1">Anleggsregister.</h1>
+        <p className="lead">Registrer nye anlegg, koble QR-koder og sentraltyper, og eksporter etikettdata.</p>
+      </div>
 
-        {/* Registrer nytt anlegg */}
-        <div className="mb-12 p-6 border rounded-lg bg-gray-50">
-          <h2 className="text-xl font-semibold mb-6 text-gray-900">Registrer nytt anlegg</h2>
-          <div className="mb-8">
-            <Link
-              href="/admin/etiketter"
-              className="inline-block bg-gray-100 text-gray-700 px-4 py-2 rounded hover:bg-gray-200 mr-4"
-            >
-              Generer tomme etiketter
-            </Link>
-            <Link
-              href="/admin/pdf-bank"
-              className="inline-block bg-blue-100 text-blue-700 px-4 py-2 rounded hover:bg-blue-200"
-            >
-              PDF-bank
-            </Link>
-          </div>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <AnleggSokOgVelg onSelect={(anlegg) => {
-              setNavn(anlegg.navn)
-              setAdresse(anlegg.adresse || '')
-              
-              // Hvis anlegget kommer fra anlegg_ikke_linket, lagre det for senere sletting
-              if (anlegg.source === 'anlegg_ikke_linket' && anlegg.id) {
-                setValgtAnleggFraIkkeLinket({
-                  id: anlegg.id,
-                  navn: anlegg.navn,
-                  adresse: anlegg.adresse
-                })
-              } else {
-                setValgtAnleggFraIkkeLinket(null)
-              }
-            }} />
-
-            {valgtAnleggFraIkkeLinket && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-yellow-800">
-                      <strong>Anlegg fra ikke-linket liste valgt:</strong> {valgtAnleggFraIkkeLinket.navn}
-                    </p>
-                    <p className="text-sm text-yellow-700 mt-1">
-                      Dette anlegget vil bli flyttet til hovedlisten når du registrerer det med type og kode.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Velg type(r)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {ANLEGGS_TYPER.map(type => (
-                  <button
-                    key={type.value}
-                    type="button"
-                    onClick={() => toggleType(type.value)}
-                    className={`p-2 rounded border ${
-                      selectedTypes.includes(type.value)
-                        ? 'bg-blue-100 border-blue-500 text-blue-700'
-                        : 'bg-white border-gray-300 text-gray-700'
-                    }`}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Velg en ledig kode
-                </label>
-                <select
-                  value={valgtKode}
-                  onChange={(e) => {
-                    setValgtKode(e.target.value)
-                    setKode('') // Nullstill manuell kode når man velger en ledig
-                  }}
-                  className="border rounded px-3 py-2 w-full text-gray-900"
-                >
-                  <option value="">Velg en kode</option>
-                  {ledigeKoder.map(k => (
-                    <option key={k.unik_kode} value={k.unik_kode}>
-                      {k.unik_kode}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Eller skriv inn en ny kode
-                </label>
-                <input
-                  type="text"
-                  value={kode}
-                  onChange={(e) => {
-                    setKode(e.target.value)
-                    setValgtKode('') // Nullstill valgt kode når man skriver manuelt
-                  }}
-                  placeholder="Skriv inn kode"
-                  className="border rounded px-3 py-2 w-full text-gray-900"
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div className="text-red-500 text-sm">{error}</div>
-            )}
-
-            {success && (
-              <div className="text-green-500 text-sm">{success}</div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
-            >
-              {loading ? 'Registrerer...' : 'Registrer anlegg'}
-            </button>
-          </form>
+      {/* Registrer nytt anlegg */}
+      <section className="grid gap-4" aria-labelledby="ny-h">
+        <div className="flex items-end justify-between border-b border-ink pb-3">
+          <h2 id="ny-h" className="text-xl">Registrer nytt anlegg</h2>
+          <span className="label text-steel">01 — Nytt</span>
         </div>
 
-        {/* Søkefelt og eksport */}
-        <div className="bg-white p-6 rounded-lg shadow mt-8">
-          <h2 className="text-2xl font-bold mb-4 text-gray-900">Alle anlegg</h2>
-          <div className="flex justify-between items-center mb-4">
-            <input
-              type="text"
-              placeholder="Søk etter anlegg..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="border rounded px-3 py-2 w-1/3 text-gray-900"
-            />
-            <div>
-              <button
-                onClick={eksporterTilCSV}
-                disabled={selected.length === 0}
-                className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 disabled:opacity-50"
-              >
-                Eksporter valgte ({selected.length})
-              </button>
-            </div>
-          </div>
+        <form onSubmit={handleSubmit} className="panel panel-top grid gap-6 p-5 sm:p-8">
+          <AnleggSokOgVelg onSelect={(anlegg) => {
+            setNavn(anlegg.navn)
+            setAdresse(anlegg.adresse || '')
 
-          {loadingAnlegg ? (
-            <div>Laster anlegg...</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full border text-sm text-left">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="p-3 border-r">
-                      <input type="checkbox" onChange={handleSelectAll} checked={selectAll} />
-                    </th>
-                    <th className="p-3 border-r">Anlegg</th>
-                    <th className="p-3 border-r">Unik kode</th>
-                    <th className="p-3 border-r">Sentraltyper</th>
-                    <th className="p-3 border-r">QR-kode</th>
-                    <th className="p-3 border-r text-center">Hendelseslogg</th>
-                    <th className="p-3 text-center">Registrer hendelse</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtrerteAnlegg.map(anlegg => (
-                    <tr key={anlegg.id} className="border-b text-gray-800">
-                      <td className="p-3 border-r">
-                        <input type="checkbox" onChange={() => toggleSelect(anlegg.id)} checked={selected.includes(anlegg.id)} />
-                      </td>
-                      <td className="p-3 border-r">
-                        <div className="font-semibold text-base">{anlegg.navn}</div>
-                        <div className="text-xs text-gray-600">{anlegg.adresse}</div>
-                      </td>
-                      <td className="p-3 border-r font-mono">{anlegg.unik_kode}</td>
-                      <td className="p-3 border-r">
-                        <div className="space-y-1">
-                          {getAnleggSentraltyper(anlegg.id).map(sentraltype => (
-                            <div key={sentraltype.id} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                              {sentraltype.leverandor.navn} - {sentraltype.navn}
-                            </div>
-                          ))}
-                          <button
-                            onClick={() => openSentraltypeModal(anlegg)}
-                            className="text-xs text-blue-600 hover:underline"
-                          >
-                            {getAnleggSentraltyper(anlegg.id).length > 0 ? 'Endre' : 'Legg til'} sentraltyper
-                          </button>
-                        </div>
-                      </td>
-                      <td className="p-3 border-r">
-                        <div className="w-24 h-24 p-1 bg-white border rounded-md">
-                          <QRCode value={anlegg.qr_url || ''} size={96} />
-                        </div>
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        <Link href={`/logg?kode=${anlegg.unik_kode}`} className="text-indigo-600 hover:underline">
-                          Se logg
-                        </Link>
-                      </td>
-                      <td className="p-3 text-center">
-                        <div className="flex flex-col gap-2">
-                          <Link href={`/registrer-hendelse?kode=${anlegg.unik_kode}`} className="text-green-600 hover:underline">
-                            Registrer
-                          </Link>
-                          <button
-                            onClick={() => openEditModal(anlegg)}
-                            className="text-blue-600 hover:underline text-sm"
-                          >
-                            Rediger
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            // Hvis anlegget kommer fra anlegg_ikke_linket, lagre det for senere sletting
+            if (anlegg.source === 'anlegg_ikke_linket' && anlegg.id) {
+              setValgtAnleggFraIkkeLinket({
+                id: anlegg.id,
+                navn: anlegg.navn,
+                adresse: anlegg.adresse
+              })
+            } else {
+              setValgtAnleggFraIkkeLinket(null)
+            }
+          }} />
+
+          {valgtAnleggFraIkkeLinket && (
+            <div className="note grid gap-1">
+              <p><strong>Valgt fra ikke-linket liste:</strong> {valgtAnleggFraIkkeLinket.navn}</p>
+              <p className="muted text-[.875rem]">
+                Anlegget flyttes til hovedlisten når du registrerer det med type og kode.
+              </p>
             </div>
           )}
+
+          <fieldset className="grid gap-3">
+            <legend className="field-label mb-3">Velg type(r)</legend>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+              {ANLEGGS_TYPER.map(type => (
+                <button
+                  key={type.value}
+                  type="button"
+                  aria-pressed={selectedTypes.includes(type.value)}
+                  onClick={() => toggleType(type.value)}
+                  className={`min-h-12 border px-3 text-[.9375rem] font-medium transition-colors ${
+                    selectedTypes.includes(type.value)
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-[#c9c5be] bg-white hover:border-ink'
+                  }`}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="field">
+              <span className="field-label">Velg en ledig kode</span>
+              <select
+                value={valgtKode}
+                onChange={(e) => {
+                  setValgtKode(e.target.value)
+                  setKode('') // Nullstill manuell kode når man velger en ledig
+                }}
+                className="input font-mono"
+              >
+                <option value="">Velg en kode</option>
+                {ledigeKoder.map(k => (
+                  <option key={k.unik_kode} value={k.unik_kode}>
+                    {k.unik_kode}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span className="field-label">Eller skriv inn en ny kode</span>
+              <input
+                type="text"
+                value={kode}
+                onChange={(e) => {
+                  setKode(e.target.value)
+                  setValgtKode('') // Nullstill valgt kode når man skriver manuelt
+                }}
+                placeholder="Skriv inn kode"
+                className="input font-mono"
+              />
+            </label>
+            <p className="field-hint md:col-span-2">Uten kode lages en tilfeldig kode automatisk.</p>
+          </div>
+
+          {error && (
+            <p className="note note-err" role="alert">{error}</p>
+          )}
+
+          {success && (
+            <p className="note note-ok" role="status">{success}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn btn-signal btn-block"
+          >
+            {loading ? 'Registrerer …' : 'Registrer anlegg'}
+          </button>
+        </form>
+      </section>
+
+      {/* Søkefelt og eksport */}
+      <section className="grid gap-4" aria-labelledby="alle-h">
+        <div className="flex items-end justify-between border-b border-ink pb-3">
+          <h2 id="alle-h" className="text-xl">Alle anlegg</h2>
+          <span className="label text-steel">{filtrerteAnlegg.length} av {alleAnlegg.length}</span>
         </div>
 
-        {/* Redigeringsmodal */}
-        {isEditing && editingAnlegg && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">Rediger anlegg</h2>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,28rem)_auto] md:items-end md:justify-between">
+          <label className="field">
+            <span className="field-label">Søk</span>
+            <input
+              type="text"
+              placeholder="Søk etter navn eller adresse …"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="input"
+            />
+          </label>
+          <button
+            onClick={eksporterTilCSV}
+            disabled={selected.length === 0}
+            className="btn btn-ink"
+          >
+            Eksporter valgte til CSV ({selected.length})
+          </button>
+        </div>
+
+        {loadingAnlegg ? (
+          <p className="label text-steel">Laster anlegg …</p>
+        ) : (
+          <div className="overflow-x-auto border border-line bg-white">
+            <table className="table min-w-[56rem]">
+              <thead>
+                <tr>
+                  <th className="w-12">
+                    <label className="check min-h-11">
+                      <input type="checkbox" onChange={handleSelectAll} checked={selectAll} aria-label="Velg alle" />
+                    </label>
+                  </th>
+                  <th>Anlegg</th>
+                  <th>Unik kode</th>
+                  <th>Sentraltyper</th>
+                  <th>QR-kode</th>
+                  <th>Hendelseslogg</th>
+                  <th>Handlinger</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtrerteAnlegg.map(anlegg => (
+                  <tr key={anlegg.id}>
+                    <td>
+                      <label className="check min-h-11">
+                        <input type="checkbox" onChange={() => toggleSelect(anlegg.id)} checked={selected.includes(anlegg.id)} aria-label={`Velg ${anlegg.navn}`} />
+                      </label>
+                    </td>
+                    <td>
+                      <div className="font-semibold">{anlegg.navn}</div>
+                      <div className="text-[.875rem] text-steel">{anlegg.adresse}</div>
+                    </td>
+                    <td className="font-mono whitespace-nowrap">{anlegg.unik_kode}</td>
+                    <td>
+                      <div className="flex flex-col items-start gap-1">
+                        {getAnleggSentraltyper(anlegg.id).map(sentraltype => (
+                          <span key={sentraltype.id} className="tag">
+                            {sentraltype.leverandor.navn} · {sentraltype.navn}
+                          </span>
+                        ))}
+                        <button
+                          onClick={() => openSentraltypeModal(anlegg)}
+                          className="link-u min-h-11 text-[.875rem] font-semibold"
+                        >
+                          {getAnleggSentraltyper(anlegg.id).length > 0 ? 'Endre' : 'Legg til'} sentraltyper
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="h-24 w-24 border border-line bg-white p-1">
+                        <QRCode value={anlegg.qr_url || ''} size={86} />
+                      </div>
+                    </td>
+                    <td>
+                      <Link href={`/logg?kode=${anlegg.unik_kode}`} className="link-u inline-flex min-h-11 items-center whitespace-nowrap font-semibold">
+                        Se logg →
+                      </Link>
+                    </td>
+                    <td>
+                      <div className="flex flex-col items-start gap-1">
+                        <Link href={`/registrer-hendelse?kode=${anlegg.unik_kode}`} className="link-u inline-flex min-h-11 items-center whitespace-nowrap font-semibold">
+                          Registrer hendelse
+                        </Link>
+                        <button
+                          onClick={() => openEditModal(anlegg)}
+                          className="btn btn-line min-h-11"
+                        >
+                          Rediger
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Redigeringsmodal */}
+      {isEditing && editingAnlegg && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rediger-h">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border-t-2 border-signal bg-paper p-5 sm:mx-4 sm:p-8">
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div className="grid gap-1">
+                <p className="label text-steel">Rediger anlegg</p>
+                <h2 id="rediger-h" className="text-2xl">{editingAnlegg.navn}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                className="grid h-11 w-11 shrink-0 place-items-center text-2xl leading-none hover:text-signal-ink"
+                aria-label="Lukk"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit} className="grid gap-6">
+              <label className="field">
+                <span className="field-label">Anleggsnavn</span>
+                <input
+                  type="text"
+                  value={editNavn}
+                  onChange={(e) => setEditNavn(e.target.value)}
+                  className="input"
+                  required
+                />
+              </label>
+
+              <label className="field">
+                <span className="field-label">Adresse</span>
+                <input
+                  type="text"
+                  value={editAdresse}
+                  onChange={(e) => setEditAdresse(e.target.value)}
+                  className="input"
+                />
+              </label>
+
+              <label className="field">
+                <span className="field-label">Unik kode (kan ikke endres)</span>
+                <input
+                  type="text"
+                  value={editingAnlegg.unik_kode}
+                  className="input bg-paper-2 font-mono text-steel"
+                  disabled
+                />
+                <span className="field-hint">
+                  Koden låses for å unngå forvirring med QR-koder og hendelseslogger.
+                </span>
+              </label>
+
+              <fieldset className="grid gap-3">
+                <legend className="field-label mb-3">Velg type(r)</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {ANLEGGS_TYPER.map(type => (
+                    <button
+                      key={type.value}
+                      type="button"
+                      aria-pressed={editTypes.includes(type.value)}
+                      onClick={() => toggleEditType(type.value)}
+                      className={`min-h-12 border px-3 text-[.9375rem] font-medium transition-colors ${
+                        editTypes.includes(type.value)
+                          ? 'border-ink bg-ink text-white'
+                          : 'border-[#c9c5be] bg-white hover:border-ink'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              {editError && (
+                <p className="note note-err" role="alert">{editError}</p>
+              )}
+
+              {editSuccess && (
+                <p className="note note-ok" role="status">{editSuccess}</p>
+              )}
+
+              <div className="grid gap-2 sm:grid-cols-2">
                 <button
+                  type="submit"
+                  disabled={editLoading}
+                  className="btn btn-signal"
+                >
+                  {editLoading ? 'Oppdaterer …' : 'Lagre endringer'}
+                </button>
+                <button
+                  type="button"
                   onClick={closeEditModal}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="btn btn-line"
                 >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  Avbryt
                 </button>
               </div>
-
-              <form onSubmit={handleEditSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Anleggsnavn
-                  </label>
-                  <input
-                    type="text"
-                    value={editNavn}
-                    onChange={(e) => setEditNavn(e.target.value)}
-                    className="border rounded px-3 py-2 w-full text-gray-900"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Adresse
-                  </label>
-                  <input
-                    type="text"
-                    value={editAdresse}
-                    onChange={(e) => setEditAdresse(e.target.value)}
-                    className="border rounded px-3 py-2 w-full text-gray-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Unik kode (kan ikke endres)
-                  </label>
-                  <input
-                    type="text"
-                    value={editingAnlegg.unik_kode}
-                    className="border rounded px-3 py-2 w-full text-gray-500 bg-gray-100"
-                    disabled
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Koden kan ikke endres for å unngå forvirring med QR-koder og hendelseslogger.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Velg type(r)
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {ANLEGGS_TYPER.map(type => (
-                      <button
-                        key={type.value}
-                        type="button"
-                        onClick={() => toggleEditType(type.value)}
-                        className={`p-2 rounded border ${
-                          editTypes.includes(type.value)
-                            ? 'bg-blue-100 border-blue-500 text-blue-700'
-                            : 'bg-white border-gray-300 text-gray-700'
-                        }`}
-                      >
-                        {type.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {editError && (
-                  <div className="text-red-500 text-sm">{editError}</div>
-                )}
-
-                {editSuccess && (
-                  <div className="text-green-500 text-sm">{editSuccess}</div>
-                )}
-
-                <div className="flex gap-4">
-                  <button
-                    type="submit"
-                    disabled={editLoading}
-                    className="flex-1 bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {editLoading ? 'Oppdaterer...' : 'Oppdater anlegg'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeEditModal}
-                    className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded hover:bg-gray-400"
-                  >
-                    Avbryt
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* Sentraltype-modal */}
-        {showSentraltypeModal && currentAnleggForSentraltype && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Velg sentraltyper for {currentAnleggForSentraltype.navn}
-                </h2>
-                <button
-                  onClick={closeSentraltypeModal}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <form onSubmit={handleSentraltypeSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
-                    Velg sentraltyper som skal være tilgjengelige for dette anlegget:
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {sentraltyper.map(sentraltype => (
-                      <button
-                        key={sentraltype.id}
-                        type="button"
-                        onClick={() => toggleSentraltype(sentraltype.id)}
-                        className={`p-3 rounded border text-left ${
-                          selectedSentraltyper.includes(sentraltype.id)
-                            ? 'bg-blue-100 border-blue-500 text-blue-700'
-                            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="font-semibold">{sentraltype.navn}</div>
-                        <div className="text-sm opacity-75">{sentraltype.leverandor.navn}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <button
-                    type="submit"
-                    className="flex-1 bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700"
-                  >
-                    Lagre sentraltyper
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeSentraltypeModal}
-                    className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded hover:bg-gray-400"
-                  >
-                    Avbryt
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* Instruksjoner for Epson Label Editor */}
-        <div className="mt-8 p-6 border rounded-lg bg-blue-50">
-          <h2 className="text-xl font-semibold mb-4 text-blue-900">Instruksjoner for Epson Label Editor</h2>
-          <div className="space-y-3 text-blue-800">
-            <p><strong>1.</strong> Last ned CSV-filen ved å klikke &quot;Eksporter til CSV&quot; knappen over</p>
-            <p><strong>2.</strong> Åpne Epson Label Editor</p>
-            <p><strong>3.</strong> Åpne mal-filen <code className="bg-blue-100 px-1 rounded">kontrollportal_etikett_mal.nlbl</code></p>
-            <p><strong>4.</strong> Importer CSV-filen som datasource</p>
-            <p><strong>5.</strong> Skriv ut etiketter for alle anlegg</p>
-            <p className="text-sm mt-4">
-              <strong>Merk:</strong> Mal-filen er lagret som <code className="bg-blue-100 px-1 rounded">kontrollportal_etikett_mal.nlbl</code> i prosjektmappen.
-            </p>
+            </form>
           </div>
         </div>
-      </div>
-    </main>
+      )}
+
+      {/* Sentraltype-modal */}
+      {showSentraltypeModal && currentAnleggForSentraltype && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="sentral-h">
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto border-t-2 border-signal bg-paper p-5 sm:mx-4 sm:p-8">
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div className="grid gap-1">
+                <p className="label text-steel">Sentraltyper</p>
+                <h2 id="sentral-h" className="text-2xl">{currentAnleggForSentraltype.navn}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeSentraltypeModal}
+                className="grid h-11 w-11 shrink-0 place-items-center text-2xl leading-none hover:text-signal-ink"
+                aria-label="Lukk"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSentraltypeSubmit} className="grid gap-6">
+              <fieldset className="grid gap-3">
+                <legend className="field-label mb-3">
+                  Velg sentraltypene som skal være tilgjengelige for dette anlegget
+                </legend>
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
+                  {sentraltyper.map(sentraltype => (
+                    <button
+                      key={sentraltype.id}
+                      type="button"
+                      aria-pressed={selectedSentraltyper.includes(sentraltype.id)}
+                      onClick={() => toggleSentraltype(sentraltype.id)}
+                      className={`grid min-h-12 gap-0.5 border px-3 py-2.5 text-left transition-colors ${
+                        selectedSentraltyper.includes(sentraltype.id)
+                          ? 'border-ink bg-ink text-white'
+                          : 'border-[#c9c5be] bg-white hover:border-ink'
+                      }`}
+                    >
+                      <span className="font-semibold">{sentraltype.navn}</span>
+                      <span className="label opacity-75">{sentraltype.leverandor.navn}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button
+                  type="submit"
+                  className="btn btn-signal"
+                >
+                  Lagre sentraltyper
+                </button>
+                <button
+                  type="button"
+                  onClick={closeSentraltypeModal}
+                  className="btn btn-line"
+                >
+                  Avbryt
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Instruksjoner for Epson Label Editor */}
+      <section className="grid gap-4" aria-labelledby="epson-h">
+        <div className="flex items-end justify-between border-b border-ink pb-3">
+          <h2 id="epson-h" className="text-xl">Etiketter i Epson Label Editor</h2>
+          <span className="label text-steel">5 steg</span>
+        </div>
+        <div className="panel grid gap-4 p-5 sm:p-8">
+          <ol className="grid gap-3">
+            {[
+              <>Huk av anleggene i listen og trykk «Eksporter valgte til CSV».</>,
+              <>Åpne Epson Label Editor.</>,
+              <>Åpne malfilen <code className="tag normal-case">kontrollportal_etikett_mal.nlbl</code>.</>,
+              <>Importer CSV-filen som datakilde.</>,
+              <>Skriv ut etikettene.</>,
+            ].map((steg, i) => (
+              <li key={i} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-2">
+                <span className="label text-signal-ink">{String(i + 1).padStart(2, '0')}</span>
+                <span>{steg}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="note text-[.875rem]">
+            <strong>Merk:</strong> Malfilen <code className="font-mono">kontrollportal_etikett_mal.nlbl</code> ligger i prosjektmappen.
+          </p>
+        </div>
+      </section>
+    </div>
   )
 }

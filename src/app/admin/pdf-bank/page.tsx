@@ -205,115 +205,117 @@ export default function PdfBankPage() {
     return data.publicUrl
   }
 
+
   if (loading) {
-    return (
-      <main className="min-h-screen p-8 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center">Laster PDF-bank...</div>
-        </div>
-      </main>
-    )
+    return <p className="label text-steel">Laster PDF-bank …</p>
   }
 
+  const tabs = [
+    { key: 'leverandorer' as const, label: 'Leverandører', count: leverandorer.length },
+    { key: 'sentraltyper' as const, label: 'Sentraltyper', count: sentraltyper.length },
+    { key: 'pdf' as const, label: 'PDF-dokumenter', count: pdfDokumenter.length },
+  ]
+
   return (
-    <main className="min-h-screen p-8 bg-white">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8 text-gray-900">PDF-bank Administrasjon</h1>
+    <div className="grid gap-10">
+      <div className="grid gap-4">
+        <p className="label kicker">Admin</p>
+        <h1 className="h1">PDF-bank.<span className="sub"> Dokumenter per sentraltype.</span></h1>
+        <p className="lead max-w-[60ch]">
+          Legg inn leverandører og sentraltyper, og last opp dokumentasjon for hver anleggstype.
+        </p>
+      </div>
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-            <p className="text-red-700">{error}</p>
-          </div>
-        )}
-
-        {success && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-            <p className="text-green-700">{success}</p>
-          </div>
-        )}
-
-        {/* Tabs */}
-        <div className="flex space-x-1 mb-6">
-          <button
-            onClick={() => setActiveTab('leverandorer')}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === 'leverandorer'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Leverandører
-          </button>
-          <button
-            onClick={() => setActiveTab('sentraltyper')}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === 'sentraltyper'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Sentraltyper
-          </button>
-          <button
-            onClick={() => setActiveTab('pdf')}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === 'pdf'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            PDF-dokumenter
-          </button>
+      {(error || success) && (
+        <div className="grid gap-3">
+          {error && <p className="note note-err" role="alert">{error}</p>}
+          {success && <p className="note note-ok" role="status">{success}</p>}
         </div>
+      )}
 
-        {/* Leverandører */}
-        {activeTab === 'leverandorer' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4 text-gray-900">Leverandører</h2>
-            
-            <form onSubmit={handleAddLeverandor} className="mb-6">
-              <div className="flex gap-4">
+      {/* Faner */}
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Velg visning">
+        {tabs.map(t => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setActiveTab(t.key)}
+            aria-pressed={activeTab === t.key}
+            className={`inline-flex min-h-12 items-center justify-between gap-4 border px-4 font-semibold transition-colors ${
+              activeTab === t.key
+                ? 'border-ink bg-ink text-white'
+                : 'border-[#c9c5be] bg-white hover:border-ink'
+            }`}
+          >
+            {t.label}
+            <span className={`label ${activeTab === t.key ? 'text-mist' : 'text-steel'}`}>{t.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Leverandører */}
+      {activeTab === 'leverandorer' && (
+        <section className="grid gap-6">
+          <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
+            <h2 className="text-xl">Leverandører</h2>
+            <span className="label text-steel">{leverandorer.length} registrert</span>
+          </div>
+
+          <form onSubmit={handleAddLeverandor} className="panel panel-top grid gap-4 p-5 sm:p-6">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className="field">
+                <span className="field-label">Ny leverandør</span>
                 <input
                   type="text"
                   value={newLeverandor}
                   onChange={(e) => setNewLeverandor(e.target.value)}
                   placeholder="Leverandørnavn"
-                  className="flex-1 border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input"
                 />
-                <button
-                  type="submit"
-                  disabled={!newLeverandor.trim()}
-                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Legg til
-                </button>
-              </div>
-            </form>
+              </label>
+              <button
+                type="submit"
+                disabled={!newLeverandor.trim()}
+                className="btn btn-ink min-h-[3.25rem]"
+              >
+                Legg til
+              </button>
+            </div>
+          </form>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {leverandorer.length === 0 ? (
+            <p className="muted">Ingen leverandører registrert ennå.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-px border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
               {leverandorer.map(leverandor => (
-                <div key={leverandor.id} className="border rounded p-4 bg-gray-50">
-                  <h3 className="font-bold text-gray-900 text-lg">{leverandor.navn}</h3>
-                  <p className="text-sm text-gray-700">
+                <li key={leverandor.id} className="grid gap-1 bg-white p-5">
+                  <h3 className="text-lg font-semibold">{leverandor.navn}</h3>
+                  <p className="label text-steel">
                     {sentraltyper.filter(s => s.leverandor_id === leverandor.id).length} sentraltyper
                   </p>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
-        )}
+            </ul>
+          )}
+        </section>
+      )}
 
-        {/* Sentraltyper */}
-        {activeTab === 'sentraltyper' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4 text-gray-900">Sentraltyper</h2>
-            
-            <form onSubmit={handleAddSentraltype} className="mb-6">
-              <div className="flex gap-4">
+      {/* Sentraltyper */}
+      {activeTab === 'sentraltyper' && (
+        <section className="grid gap-6">
+          <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
+            <h2 className="text-xl">Sentraltyper</h2>
+            <span className="label text-steel">{sentraltyper.length} registrert</span>
+          </div>
+
+          <form onSubmit={handleAddSentraltype} className="panel panel-top grid gap-4 p-5 sm:p-6">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] md:items-end">
+              <label className="field">
+                <span className="field-label">Leverandør</span>
                 <select
                   value={selectedLeverandor}
                   onChange={(e) => setSelectedLeverandor(e.target.value)}
-                  className="border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input"
                 >
                   <option value="">Velg leverandør</option>
                   {leverandorer.map(leverandor => (
@@ -322,51 +324,65 @@ export default function PdfBankPage() {
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Ny sentraltype</span>
                 <input
                   type="text"
                   value={newSentraltype}
                   onChange={(e) => setNewSentraltype(e.target.value)}
                   placeholder="Sentraltype"
-                  className="flex-1 border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input"
                 />
-                <button
-                  type="submit"
-                  disabled={!newSentraltype.trim() || !selectedLeverandor}
-                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Legg til
-                </button>
-              </div>
-            </form>
+              </label>
+              <button
+                type="submit"
+                disabled={!newSentraltype.trim() || !selectedLeverandor}
+                className="btn btn-ink min-h-[3.25rem]"
+              >
+                Legg til
+              </button>
+            </div>
+          </form>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {sentraltyper.length === 0 ? (
+            <p className="muted">Ingen sentraltyper registrert ennå.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-px border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
               {sentraltyper.map(sentraltype => (
-                <div key={sentraltype.id} className="border rounded p-4 bg-gray-50">
-                  <h3 className="font-bold text-gray-900 text-lg">{sentraltype.navn}</h3>
-                  <p className="text-sm text-gray-900 font-semibold">{sentraltype.leverandor.navn}</p>
-                  <p className="text-sm text-gray-700">
+                <li key={sentraltype.id} className="grid gap-1 bg-white p-5">
+                  <p className="label text-signal-ink">{sentraltype.leverandor.navn}</p>
+                  <h3 className="text-lg font-semibold">{sentraltype.navn}</h3>
+                  <p className="label text-steel">
                     {pdfDokumenter.filter(p => p.sentraltype_id === sentraltype.id).length} PDF-er
                   </p>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
-        )}
+            </ul>
+          )}
+        </section>
+      )}
 
-        {/* PDF-dokumenter */}
-        {activeTab === 'pdf' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4 text-gray-900">PDF-dokumenter</h2>
-            
-            <form onSubmit={handleUploadPdf} className="mb-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* PDF-dokumenter */}
+      {activeTab === 'pdf' && (
+        <section className="grid gap-6">
+          <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
+            <h2 className="text-xl">PDF-dokumenter</h2>
+            <span className="label text-steel">{pdfDokumenter.length} dokumenter</span>
+          </div>
+
+          <form onSubmit={handleUploadPdf} className="panel panel-top grid gap-5 p-5 sm:p-6">
+            <p className="label text-steel">Last opp nytt dokument</p>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="field">
+                <span className="field-label">Leverandør</span>
                 <select
                   value={selectedLeverandor}
                   onChange={(e) => {
                     setSelectedLeverandor(e.target.value)
                     setSelectedSentraltype('')
                   }}
-                  className="border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input"
                 >
                   <option value="">Velg leverandør</option>
                   {leverandorer.map(leverandor => (
@@ -375,11 +391,14 @@ export default function PdfBankPage() {
                     </option>
                   ))}
                 </select>
-                
+              </label>
+
+              <label className="field">
+                <span className="field-label">Sentraltype</span>
                 <select
                   value={selectedSentraltype}
                   onChange={(e) => setSelectedSentraltype(e.target.value)}
-                  className="border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input disabled:cursor-not-allowed disabled:bg-paper disabled:text-mist"
                   disabled={!selectedLeverandor}
                 >
                   <option value="">Velg sentraltype</option>
@@ -391,13 +410,17 @@ export default function PdfBankPage() {
                       </option>
                     ))}
                 </select>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {!selectedLeverandor && <span className="field-hint">Velg leverandør først.</span>}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="field">
+                <span className="field-label">Anleggstype</span>
                 <select
                   value={selectedAnleggsType}
                   onChange={(e) => setSelectedAnleggsType(e.target.value)}
-                  className="border border-gray-400 rounded px-3 py-2 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="input"
                 >
                   <option value="">Velg anleggstype</option>
                   {ANLEGGS_TYPER.map(type => (
@@ -406,64 +429,101 @@ export default function PdfBankPage() {
                     </option>
                   ))}
                 </select>
-                
+              </label>
+
+              <label className="field">
+                <span className="field-label">Tittel</span>
                 <input
                   type="text"
                   value={pdfTittel}
                   onChange={(e) => setPdfTittel(e.target.value)}
-                  placeholder="PDF-tittel"
-                  className="border rounded px-3 py-2 bg-white text-gray-900 placeholder-gray-700 font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="F.eks. Brukerveiledning"
+                  className="input"
                 />
-              </div>
-              
-              <div>
-                <input
-                  type="file"
-                  accept=".pdf"
-                  onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
-                  className="border rounded px-3 py-2 w-full text-gray-900 font-semibold bg-white file:font-semibold file:text-gray-900 file:bg-gray-200 file:border-0 file:rounded file:px-3 file:py-2 file:shadow-sm"
-                />
-              </div>
-              
-              <button
-                type="submit"
-                disabled={!pdfFile || !selectedSentraltype || !selectedAnleggsType || !pdfTittel.trim()}
-                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
-              >
-                Last opp PDF
-              </button>
-            </form>
-
-            <div className="space-y-4">
-              {pdfDokumenter.map(pdf => (
-                <div key={pdf.id} className="border rounded p-4 flex justify-between items-center">
-                  <div>
-                    <h3 className="font-bold text-gray-900 text-lg">{pdf.tittel}</h3>
-                    <p className="text-sm text-gray-900 font-semibold">{pdf.sentraltype.leverandor.navn} - {pdf.sentraltype.navn} - {pdf.anleggs_type}</p>
-                    <p className="text-sm text-gray-500">{pdf.filnavn}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <a
-                      href={getPdfUrl(pdf.storage_path)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-                    >
-                      Se PDF
-                    </a>
-                    <button
-                      onClick={() => handleDeletePdf(pdf.id, pdf.storage_path)}
-                      className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
-                    >
-                      Slett
-                    </button>
-                  </div>
-                </div>
-              ))}
+              </label>
             </div>
-          </div>
-        )}
-      </div>
-    </main>
+
+            <label className="grid cursor-pointer gap-3 border border-dashed border-[#c9c5be] bg-white p-5 hover:border-ink focus-within:border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-signal sm:flex sm:items-center sm:justify-between">
+              <span className="grid gap-1">
+                <span className="field-label">PDF-fil</span>
+                <span className="field-hint break-all">
+                  {pdfFile ? `${pdfFile.name} (${(pdfFile.size / 1024 / 1024).toFixed(1)} MB)` : 'Ingen fil valgt. Kun .pdf.'}
+                </span>
+              </span>
+              <span className="btn btn-line min-h-11 justify-self-start">Velg fil</span>
+              <input
+                type="file"
+                accept=".pdf"
+                onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
+                className="sr-only"
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={!pdfFile || !selectedSentraltype || !selectedAnleggsType || !pdfTittel.trim()}
+              className="btn btn-signal btn-block sm:w-auto sm:justify-self-start"
+            >
+              Last opp PDF
+            </button>
+          </form>
+
+          {pdfDokumenter.length === 0 ? (
+            <p className="muted">Ingen PDF-er lastet opp ennå.</p>
+          ) : (
+            <div className="overflow-x-auto border border-line bg-white">
+              <table className="table min-w-[44rem]">
+                <thead>
+                  <tr>
+                    <th>Tittel</th>
+                    <th>Leverandør / sentraltype</th>
+                    <th>Anleggstype</th>
+                    <th><span className="sr-only">Handlinger</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pdfDokumenter.map(pdf => (
+                    <tr key={pdf.id}>
+                      <td>
+                        <p className="font-semibold">{pdf.tittel}</p>
+                        <p className="break-all text-[.8125rem] text-steel">{pdf.filnavn}</p>
+                      </td>
+                      <td>
+                        <p>{pdf.sentraltype.leverandor.navn}</p>
+                        <p className="text-steel">{pdf.sentraltype.navn}</p>
+                      </td>
+                      <td>
+                        <span className="tag">
+                          {ANLEGGS_TYPER.find(t => t.value === pdf.anleggs_type)?.label ?? pdf.anleggs_type}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="flex justify-end gap-2">
+                          <a
+                            href={getPdfUrl(pdf.storage_path)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-line min-h-11 px-4 text-[.9375rem]"
+                          >
+                            Åpne PDF
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePdf(pdf.id, pdf.storage_path)}
+                            className="btn btn-line min-h-11 px-4 text-[.9375rem] text-danger"
+                          >
+                            Slett
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   )
-} 
+}

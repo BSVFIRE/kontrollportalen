@@ -3,7 +3,11 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// PKCE: Microsoft login returns ?code=… which supabase-js exchanges automatically (see src/lib/auth.ts).
+// Without a session (customers scanning a QR code) every call runs as anon, as before.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
+})
 
 export type AnleggsType = 'brannalarm' | 'sprinkler' | 'roykluker' | 'slukkeutstyr' | 'ventilasjon' | 'romningsveier'
 

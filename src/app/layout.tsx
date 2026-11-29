@@ -1,20 +1,20 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Kontrollportal - Digital hendelsesregistrering for brannalarmanlegg",
-  description: "Enkel og effektiv registrering og oppfølging av hendelser i brannalarmanlegg med QR-kode tilgang.",
+  title: {
+    default: "Kontrollportal | BSV",
+    template: "%s | Kontrollportal BSV",
+  },
+  description: "Digital loggbok for brannalarmanlegg fra BSV. Skann QR-koden på anlegget for å registrere hendelser, se loggen og finne dokumentasjon.",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: "/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f3f1ed",
 };
 
 export default function RootLayout({
@@ -23,12 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="no">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="nb">
+      <body>{children}</body>
     </html>
   );
 }

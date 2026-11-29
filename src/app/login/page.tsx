@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import PortalShell from '../components/PortalShell';
 
 export default function LoginPage() {
   const [kode, setKode] = useState('');
@@ -15,31 +16,39 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-xl shadow-lg">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900">Logg inn til anlegg</h1>
-          <p className="mt-2 text-gray-600">Skriv inn den unike koden for anlegget.</p>
+    <PortalShell narrow>
+      <div className="grid gap-8 py-4 sm:py-10">
+        <div className="grid gap-4">
+          <p className="label kicker">Åpne anlegg</p>
+          <h1 className="h1">Skriv inn <span className="sub">anleggskoden.</span></h1>
+          <p className="lead">Koden står under QR-koden på etiketten ved brannalarmsentralen.</p>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="relative">
+
+        <form onSubmit={handleSubmit} className="panel panel-top grid gap-5 p-6 sm:p-8">
+          <label className="field">
+            <span className="field-label">Anleggskode</span>
             <input
               type="text"
               value={kode}
               onChange={(e) => setKode(e.target.value)}
-              placeholder="Unik anleggskode"
+              placeholder="Koden fra etiketten"
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
               required
-              className="w-full px-4 py-3 text-lg text-gray-900 border-2 border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              className="input font-mono text-lg tracking-wider"
             />
-          </div>
-          <button
-            type="submit"
-            className="w-full py-3 px-4 font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105"
-          >
-            Gå til anlegg
+          </label>
+          <button type="submit" className="btn btn-signal btn-block">
+            Gå til anlegg <span className="arrow" aria-hidden="true">→</span>
           </button>
         </form>
+
+        <p className="muted text-[.9375rem]">
+          Finner du ikke koden? Ring BSV på <a className="link-u text-ink" href="tel:+4790046600">900 46 600</a>.
+        </p>
       </div>
-    </main>
+    </PortalShell>
   );
-} 
+}
