@@ -50,6 +50,19 @@ export default function LoggClient() {
       setLoading(true);
       setError("");
       try {
+        // 1) Foretrukket: databasefunksjonen hendelser_for_kode – gir bare loggen for denne koden.
+        //    (Etter at databasen er låst kan ikke anonyme lese hendelser-tabellen direkte.)
+        const viaKode = await supabase.rpc("hendelser_for_kode", { p_kode: anleggKode });
+        if (!viaKode.error) {
+          const anleggFinnes = await supabase.rpc("anlegg_for_kode", { p_kode: anleggKode }).select("id").maybeSingle();
+          if (!anleggFinnes.data) {
+            setError("Fant ikke anlegg for oppgitt kode.");
+            return;
+          }
+          setHendelser((viaKode.data as Hendelse[]) || []);
+          return;
+        }
+        // 2) Reserve til funksjonen er opprettet i databasen: gammel metode (direkte lesing)
         // Hent anlegg_id basert på kode
         const { data: anlegg, error: anleggError } = await supabase
           .rpc("anlegg_for_kode", { p_kode: anleggKode })
