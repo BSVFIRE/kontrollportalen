@@ -198,11 +198,18 @@ export default function PdfBankPage() {
     }
   }
 
-  const getPdfUrl = (storagePath: string) => {
-    const { data } = supabase.storage
-      .from('pdf-bank')
-      .getPublicUrl(storagePath)
-    return data.publicUrl
+  // pdf-bank er privat: offentlige lenker gir «Bucket not found». Lag en signert lenke ved klikk.
+  // Fanen åpnes før await, ellers stopper Safari den som popup.
+  const apnePdf = async (storagePath: string) => {
+    const fane = window.open('', '_blank')
+    const { data, error } = await supabase.storage.from('pdf-bank').createSignedUrl(storagePath, 60 * 5)
+    if (error || !data?.signedUrl) {
+      fane?.close()
+      setError('Kunne ikke åpne PDF')
+      return
+    }
+    if (fane) fane.location.href = data.signedUrl
+    else window.location.href = data.signedUrl
   }
 
 
@@ -499,14 +506,13 @@ export default function PdfBankPage() {
                       </td>
                       <td>
                         <div className="flex justify-end gap-2">
-                          <a
-                            href={getPdfUrl(pdf.storage_path)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => apnePdf(pdf.storage_path)}
                             className="btn btn-line min-h-11 px-4 text-[.9375rem]"
                           >
                             Åpne PDF
-                          </a>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeletePdf(pdf.id, pdf.storage_path)}
