@@ -58,6 +58,10 @@ export default function PersonvernPage() {
             du oppgir under «registrert av». Hendelsen blir en del av anleggets loggbok og kan leses av alle som har koden
             til anlegget. Skriv derfor ikke inn mer om deg selv eller andre enn det loggen trenger.
           </p>
+          <p>
+            Loggboken lagres så lenge virksomheten har serviceavtale med BSV. Avsluttes avtalen, avtaler vi med kunden hva som
+            skjer med loggen, for eksempel at den eksporteres og overleveres før den slettes.
+          </p>
         </Avsnitt>
 
         <Avsnitt tittel="Innlogging for kontaktpersoner">
