@@ -61,6 +61,7 @@ export default function PortalShell({
             <span className="text-mist">Døgnservice ved feil for våre kunder</span>
             <a className="link-u text-paper" href={`mailto:${BSV.email}`}>{BSV.email}</a>
             <a className="link-u text-paper" href={BSV.web} target="_blank" rel="noopener noreferrer">bsvfire.no</a>
+            <Link className="link-u text-mist" href="/personvern">Personvern</Link>
           </div>
         </div>
       </footer>

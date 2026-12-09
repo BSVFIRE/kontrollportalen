@@ -143,6 +143,9 @@ function Innlogging({ onInnlogget }: { onInnlogget: () => void }) {
         <a className="link-u text-ink" href={`tel:${BSV.phoneE164}`}>{BSV.phone}</a> eller skriv til{' '}
         <a className="link-u text-ink" href={`mailto:${BSV.email}`}>{BSV.email}</a>, så legger vi deg inn.
       </p>
+      <p className="muted text-[.9375rem]">
+        Vi logger hvilke anlegg og dokumenter du åpner. Les mer om <Link className="link-u text-ink" href="/personvern">personvern</Link>.
+      </p>
     </div>
   )
 }
