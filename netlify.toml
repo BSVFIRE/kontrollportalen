@@ -2,6 +2,9 @@
 # Miljøvariabler settes i Netlify → Site configuration → Environment variables (ikke her):
 #   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
 #   FIREBASE_SYNC_API_KEY, (valgfritt) NEXT_PUBLIC_FIRECTRL_URL. Microsoft-innlogging er alltid på.
+# Kundeinnlogging (rapporter og avvik, se src/lib/kunde/server.ts):
+#   KUNDE_SESJON_HEMMELIGHET, KUNDEPORTAL_API_KEY (samme som i FireCtrl), MS_TENANT_ID,
+#   MS_NOREPLY_CLIENT_ID, MS_NOREPLY_CLIENT_SECRET, (valgfritt) NOREPLY_AVSENDER.
 [build]
   command = "npm run build"
   publish = ".next"

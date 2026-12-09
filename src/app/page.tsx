@@ -41,6 +41,8 @@ export default function Home() {
           <p className="label text-steel">For eiere og styrer</p>
           <p>Hva må eier av et bygg med brannalarm sørge for? Egenkontroll, årlig kontroll og kontrolljournal, kort forklart.</p>
           <Link href="/krav" className="link-u font-semibold">Les om eiers plikter →</Link>
+          <p className="border-t border-line pt-4">Kontaktperson hos oss? Se rapporter og avvik for anleggene dine.</p>
+          <Link href="/kunde" className="link-u font-semibold">Logg inn med e-post →</Link>
         </aside>
       </section>
 

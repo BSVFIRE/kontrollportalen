@@ -387,6 +387,17 @@ function AnleggContent() {
           </a>
         </section>
 
+        {/* For kontaktpersoner: rapporter og avvik fra FireCtrl (innlogging med kode på e-post) */}
+        <section aria-label="Rapporter og avvik">
+          <Link href={`/kunde?kode=${encodeURIComponent(anlegg.unik_kode)}`} className="group grid gap-2 border border-ink bg-ink p-6 text-white transition-colors hover:bg-signal hover:text-ink">
+            <span className="label">03 — For kontaktpersoner</span>
+            <span className="flex items-center justify-between text-2xl font-semibold tracking-tight">
+              Rapporter og avvik <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+            </span>
+            <span className="text-[.9375rem] opacity-80">Logg inn med e-post for å se kontrollrapporter, detektorlister og åpne avvik.</span>
+          </Link>
+        </section>
+
         {/* Documents */}
         {anlegg.type_logg && anlegg.type_logg.length > 0 && (
           <section className="grid gap-4" aria-labelledby="dok-h">

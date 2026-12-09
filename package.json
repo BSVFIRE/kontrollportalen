@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "sync:firebase": "tsx firebase-sync/sync-anlegg.ts",
-    "sync:report": "tsx firebase-sync/generate-matching-report.ts"
+    "sync:report": "tsx firebase-sync/generate-matching-report.ts",
+    "test:kunde": "node --import tsx --test src/lib/kunde/regler.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
@@ -22,6 +23,7 @@
     "jsqr": "^1.4.0",
     "nanoid": "^5.1.5",
     "next": "^16.1.1",
+    "pdfjs-dist": "^5.7.284",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-qr-code": "^2.0.16"
