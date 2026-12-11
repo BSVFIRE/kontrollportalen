@@ -3,7 +3,7 @@
  * Brukes bare på serveren. Tester: npm run test:kunde
  */
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
-import { kr, prisTekst, type AvvikPris, type TilbudAnlegg, type TilbudAvvik } from './visning'
+import { kr, prisTekst, type AvvikPris, type TilbudAnlegg, type TilbudAvvik, type Vilkar } from './visning'
 
 export const KODE_MINUTTER = 10
 export const SESJON_DAGER = 90
@@ -94,8 +94,9 @@ export function kodeEpost(kode: string) {
 
 // ── Tilbudsforespørsel på avvik ───────────────────────────────────────────────
 
-export { kr, prisTekst, type AvvikPris, type TilbudAnlegg, type TilbudAvvik }
-export type Tilbudsinnhold = { anlegg: TilbudAnlegg; avvik: TilbudAvvik[]; epost: string; navn: string | null; telefon: string | null; fritekst: string | null }
+export { kr, prisTekst, type AvvikPris, type TilbudAnlegg, type TilbudAvvik, type Vilkar }
+/** vilkar: ved aksept, vilkårene og fullmakten kunden godtok (teksten fra FireCtrl) */
+export type Tilbudsinnhold = { anlegg: TilbudAnlegg; avvik: TilbudAvvik[]; epost: string; navn: string | null; telefon: string | null; fritekst: string | null; vilkar?: string | null }
 
 export const AVVIKSNOKKEL = /^[a-z0-9]+:[0-9a-f-]{36}$/
 
@@ -119,16 +120,21 @@ export function validerTilbud(b: unknown): { ok: true; avvik: string[]; fritekst
 }
 
 /** Aksept av BSVs pris. */
-export function validerAksept(b: unknown): { ok: true; pris_id: string; fritekst: string | null; navn: string | null; telefon: string | null } | { ok: false; melding: string } {
+/** Aksept er en bestilling: kunden må krysse av for vilkårene og fullmakten (bekreftet) for vilkårsversjonen som ble vist. */
+export function validerAksept(b: unknown): { ok: true; pris_id: string; vilkar_versjon: string; fritekst: string | null; navn: string | null; telefon: string | null } | { ok: false; melding: string } {
   const f = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>
   if (!erUuid(f.pris_id)) return { ok: false, melding: 'Ugyldig pris. Last siden på nytt.' }
-  if (f.bekreftet !== true) return { ok: false, melding: 'Kryss av for at du aksepterer tilbudet.' }
+  if (f.bekreftet !== true) return { ok: false, melding: 'Kryss av for at du aksepterer vilkårene og har fullmakt til å bestille.' }
+  if (typeof f.vilkar_versjon !== 'string' || !f.vilkar_versjon || f.vilkar_versjon.length > 40) return { ok: false, melding: 'Vilkårene mangler. Last siden på nytt.' }
   const fritekst = valgfri(f.fritekst, 4000), navn = valgfri(f.navn, 200), telefon = valgfri(f.telefon, 40)
   if (fritekst === false) return { ok: false, melding: 'Meldingen er for lang (maks 4000 tegn).' }
   if (navn === false) return { ok: false, melding: 'Navnet er for langt.' }
   if (telefon === false || (telefon && !/^[+\d\s().-]{5,40}$/.test(telefon))) return { ok: false, melding: 'Sjekk telefonnummeret.' }
-  return { ok: true, pris_id: f.pris_id.toLowerCase(), fritekst, navn, telefon }
+  return { ok: true, pris_id: f.pris_id.toLowerCase(), vilkar_versjon: f.vilkar_versjon, fritekst, navn, telefon }
 }
+
+const vilkarBoks = (v: string | null | undefined) =>
+  v ? `<p style="margin:16px 0 0;padding:12px;border:1px solid #e3e0da;font-size:13px;line-height:1.5;color:#3a3d40;white-space:pre-line">${esc(v)}</p>` : ''
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -184,6 +190,7 @@ export function akseptEpost(t: Tilbudsinnhold) {
     ...(t.fritekst ? ['Melding:', t.fritekst, ''] : []),
     'Avvik som skal utbedres:',
     ...t.avvik.map((a) => `- ${a.avvik} (${[a.kontrolltype, a.hvor, a.detalj].filter(Boolean).join(' · ')})`),
+    ...(t.vilkar ? ['', t.vilkar] : []),
   ].join('\n')
   const html = ramme(`<h1 style="margin:0 0 4px;font-size:20px">Tilbud akseptert</h1>
 <p style="margin:0 0 16px;font-size:15px">${esc(anleggLinje(t.anlegg))}</p>
@@ -191,7 +198,8 @@ export function akseptEpost(t: Tilbudsinnhold) {
 <p style="margin:0 0 16px;font-size:18px;line-height:1.4"><strong>${esc(belop)}</strong>${p?.beskrivelse ? `<br><span style="font-size:15px;color:#5d6166">${esc(p.beskrivelse)}</span>` : ''}</p>
 ${t.fritekst ? `<p style="margin:0 0 16px;padding:12px;background:#f3f1ed;font-size:15px;line-height:1.5;white-space:pre-line">${esc(t.fritekst)}</p>` : ''}
 ${avvikTabell(t.avvik.map((a) => ({ ...a, pris: null })))}
-<p style="margin:16px 0 0;font-size:14px;color:#5d6166">Avtal tidspunkt med kunden. Svar på denne e-posten går direkte til kunden. Aksepten står også på anlegget i FireCtrl.</p>`)
+${vilkarBoks(t.vilkar)}
+<p style="margin:16px 0 0;font-size:14px;color:#5d6166">Avtal tidspunkt med kunden. Svar på denne e-posten går direkte til kunden. Ordren er opprettet i FireCtrl (status Ny), og aksepten står på anlegget.</p>`)
   return { emne, tekst, html }
 }
 
@@ -207,6 +215,7 @@ export function akseptKvittering(t: Tilbudsinnhold) {
     '',
     ...(p?.beskrivelse ? [`Prisen gjelder: ${p.beskrivelse}`, ''] : []),
     'Vi tar kontakt for å avtale tidspunkt.',
+    ...(t.vilkar ? ['', t.vilkar] : []),
     '',
     'Brannteknisk Service og Vedlikehold AS (BSV)',
     'Denne adressen tar ikke imot e-post. Kontakt oss på tilbud@bsvfire.no eller 900 46 600.',
@@ -216,8 +225,9 @@ export function akseptKvittering(t: Tilbudsinnhold) {
 ${avvikTabell(t.avvik.map((a) => ({ ...a, detalj: null, pris: null })))}
 ${p?.beskrivelse ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.5">Prisen gjelder: ${esc(p.beskrivelse)}</p>` : ''}
 ${t.fritekst ? `<p style="margin:16px 0 0;padding:12px;background:#f3f1ed;font-size:15px;line-height:1.5;white-space:pre-line">${esc(t.fritekst)}</p>` : ''}
-<p style="margin:16px 0 24px;font-size:15px;line-height:1.5">Vi tar kontakt for å avtale tidspunkt.</p>
-<p style="margin:0;font-size:13px;line-height:1.5;color:#5d6166">Brannteknisk Service og Vedlikehold AS (BSV)<br>Denne adressen tar ikke imot e-post. Kontakt oss på tilbud@bsvfire.no eller 900&nbsp;46&nbsp;600.</p>`)
+<p style="margin:16px 0 0;font-size:15px;line-height:1.5">Vi tar kontakt for å avtale tidspunkt.</p>
+${vilkarBoks(t.vilkar)}
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#5d6166">Brannteknisk Service og Vedlikehold AS (BSV)<br>Denne adressen tar ikke imot e-post. Kontakt oss på tilbud@bsvfire.no eller 900&nbsp;46&nbsp;600.</p>`)
   return { emne, tekst, html }
 }
 

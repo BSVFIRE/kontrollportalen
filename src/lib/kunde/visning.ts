@@ -7,7 +7,10 @@
  * antall > 1 = fastpris for flere avvik. pakke = prisens id. akseptert = tidspunkt kunden aksepterte.
  */
 export type AvvikPris = { belop: number; beskrivelse: string | null; gyldig_til: string; antall: number; pakke: string; akseptert: string | null }
-export type TilbudAvvik = { key: string; kontrolltype: string; avvik: string; hvor: string | null; detalj: string | null; dato: string | null; pris: AvvikPris | null }
+/** lukket = ikke lenger blant de åpne avvikene, men med i en akseptert bestilling som ikke er avsluttet ennå */
+export type TilbudAvvik = { key: string; kontrolltype: string; avvik: string; hvor: string | null; detalj: string | null; dato: string | null; pris: AvvikPris | null; lukket?: boolean }
+/** Vilkår for aksept, slik FireCtrl sender dem (kilden er FireCtrl, så teksten som vises er teksten som lagres). */
+export type Vilkar = { versjon: string; punkter: string[]; fullmakt: string }
 export type TilbudAnlegg = { navn: string | null; adresse: string | null; postnummer: string | null; poststed: string | null }
 
 export const kr = (n: number) =>

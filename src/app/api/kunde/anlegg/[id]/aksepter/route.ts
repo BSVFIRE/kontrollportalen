@@ -4,6 +4,9 @@
  * Prisen er et tilbud lagt inn i FireCtrl (eier 11.12.2026). FireCtrl sjekker tilgang, at prisen gjelder anlegget,
  * ikke er utløpt eller akseptert før, og at avvikene fortsatt er åpne; så markeres den akseptert. Portalen sender
  * aksepten til tilbud@bsvfire.no (svar-til = kunden) og en bekreftelse til kunden.
+ *
+ * Aksept er en bestilling (eier 11.12.2026): kunden har krysset av for vilkårene og fullmakten. FireCtrl avviser
+ * aksepten hvis vilkårsversjonen er endret, lagrer vilkårsteksten og oppretter en ordre. Teksten står i begge e-postene.
  */
 import { fireCtrl, fraSammeSide, innloggetEpost, json, sendEpost, type KundeAnlegg } from '@/lib/kunde/server'
 import { akseptEpost, akseptKvittering, erUuid, validerAksept, type Tilbudsinnhold } from '@/lib/kunde/regler'
@@ -22,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   let svar
   try {
-    svar = await fireCtrl({ handling: 'aksepter', epost, firectrl_anlegg_id: id, pris_id: v.pris_id, fritekst: v.fritekst, navn: v.navn, telefon: v.telefon })
+    svar = await fireCtrl({ handling: 'aksepter', epost, firectrl_anlegg_id: id, pris_id: v.pris_id, vilkar_godtatt: true, vilkar_versjon: v.vilkar_versjon, fritekst: v.fritekst, navn: v.navn, telefon: v.telefon })
   } catch (e) {
     console.error('kunde/aksepter: FireCtrl', e)
     return json({ error: 'Kunne ikke registrere aksepten akkurat nå. Prøv igjen, eller ring oss.' }, 502)
@@ -32,6 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const innhold: Tilbudsinnhold = {
     anlegg: svar.anlegg as KundeAnlegg, avvik: svar.avvik ?? [], epost, navn: v.navn, telefon: v.telefon, fritekst: v.fritekst,
+    vilkar: typeof svar.vilkar === 'string' ? svar.vilkar : null,
   }
   // Aksepten er registrert i FireCtrl (og vises på anlegget der) selv om e-posten skulle feile
   let sendt = true

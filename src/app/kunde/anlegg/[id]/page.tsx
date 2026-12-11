@@ -8,12 +8,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PortalShell, { BSV } from '@/app/components/PortalShell'
 import PdfForhandsvisning from '@/app/components/PdfForhandsvisning'
-import type { TilbudAvvik } from '@/lib/kunde/visning'
+import type { TilbudAvvik, Vilkar } from '@/lib/kunde/visning'
 import AvvikListe from './AvvikListe'
 
 type Anlegg = { firectrl_anlegg_id: string; navn: string | null; adresse: string | null; postnummer: string | null; poststed: string | null }
 type Dokument = { id: string; filnavn: string; type: string; dato: string | null }
-type Data = { tilgang: boolean; anlegg?: Anlegg; avvik?: TilbudAvvik[]; dokumenter?: Dokument[] }
+type Data = { tilgang: boolean; anlegg?: Anlegg; avvik?: TilbudAvvik[]; vilkar?: Vilkar | null; dokumenter?: Dokument[] }
 
 const datoFmt = new Intl.DateTimeFormat('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const dato = (d: string | null) => (d ? datoFmt.format(new Date(d)) : '')
@@ -116,7 +116,7 @@ export default function KundeAnleggPage() {
 
         {fane === 'avvik' && (
           <section className="grid gap-8" aria-label="Avvik">
-            <AvvikListe anleggId={id} anlegg={a} avvik={avvik} />
+            <AvvikListe anleggId={id} anlegg={a} avvik={avvik} vilkar={data.vilkar ?? null} />
           </section>
         )}
 

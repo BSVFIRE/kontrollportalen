@@ -7,10 +7,10 @@ import PortalShell, { BSV } from '../components/PortalShell'
 
 export const metadata: Metadata = {
   title: 'Personvern',
-  description: 'Hvordan BSV behandler personopplysninger i Kontrollportalen: loggboken, innlogging for kontaktpersoner og logg over visninger.',
+  description: 'Hvordan BSV behandler personopplysninger i Kontrollportalen: loggboken, innlogging for kontaktpersoner, tilbud og bestillinger, og logg over visninger.',
 }
 
-const OPPDATERT = '09.12.2026'
+const OPPDATERT = '11.12.2026'
 
 function Avsnitt({ tittel, children }: { tittel: string; children: React.ReactNode }) {
   return (
@@ -94,6 +94,40 @@ export default function PersonvernPage() {
           </p>
         </Avsnitt>
 
+        <Avsnitt tittel="Tilbud og bestillinger">
+          <p>
+            Som kontaktperson kan du be BSV om tilbud på utbedring av avvik, eller akseptere en pris BSV har gitt. Da lagrer vi:
+          </p>
+          <Liste
+            punkter={[
+              <>
+                <strong>Hva du sender:</strong> e-postadressen du er logget inn med, navn og telefon hvis du fyller dem ut,
+                meldingen din, avvikene det gjelder og tidspunktet. Ved aksept lagrer vi også prisen og vilkårene du godtok.
+              </>,
+              <>
+                <strong>Hvem som får det:</strong> forespørselen eller aksepten sendes på e-post til tilbud@bsvfire.no, og du
+                får en kopi. Den vises også på anlegget i FireCtrl. Våre administratorer får et kort varsel uten navn,
+                e-post eller telefon.
+              </>,
+              <>
+                <strong>Hvor lenge:</strong> forespørsler og aksepter slettes fra portalens lager etter 12 måneder.
+              </>,
+              <>
+                <strong>Aksept er en bestilling.</strong> Da blir det en ordre i FireCtrl med pris, avvik, navnet ditt og
+                kontaktinformasjonen. Ordren og fakturaen oppbevares som en del av oppdraget og regnskapet vårt, så lenge
+                regnskapsreglene krever.
+              </>,
+            ]}
+          />
+          <p>
+            Rettslig grunnlag er at du ber om et tilbud eller inngår en avtale for virksomheten du representerer, og vår
+            berettigede interesse i å svare og følge opp (personvernforordningen art. 6 nr. 1 b og f).
+          </p>
+          <p>
+            Velger du å laste ned avvikene som PDF for å spørre andre, lages filen i nettleseren din. Den sendes ikke til oss.
+          </p>
+        </Avsnitt>
+
         <Avsnitt tittel="Informasjonskapsler">
           <p>
             Portalen bruker ingen informasjonskapsler til statistikk eller markedsføring. Logger du inn som kontaktperson,
@@ -109,7 +143,7 @@ export default function PersonvernPage() {
             punkter={[
               'Netlify: drift av Kontrollportalen',
               'Supabase: database og fillagring for portalen og FireCtrl, med servere i Stockholm (EU)',
-              'Microsoft (Microsoft 365): utsending av engangskoder fra noreply@bsvfire.no',
+              'Microsoft (Microsoft 365): utsending av engangskoder, tilbudsforespørsler og bekreftelser fra noreply@bsvfire.no, og postboksen tilbud@bsvfire.no',
             ]}
           />
           <p>Opplysninger overføres ikke til land utenfor EØS uten at det finnes et gyldig overføringsgrunnlag.</p>

@@ -81,9 +81,12 @@ test('validerTilbud', () => {
 
 test('validerAksept krever bekreftelse', () => {
   const P = '9F2B8C1E-5D4A-4E6F-9A1B-2C3D4E5F6A7B'
-  assert.deepEqual(validerAksept({ pris_id: P, bekreftet: true, navn: 'Kari' }), { ok: true, pris_id: P.toLowerCase(), fritekst: null, navn: 'Kari', telefon: null })
-  assert.equal(validerAksept({ pris_id: P }).ok, false)
-  assert.equal(validerAksept({ pris_id: 'x', bekreftet: true }).ok, false)
+  const V = '2026-12-11'
+  assert.deepEqual(validerAksept({ pris_id: P, bekreftet: true, vilkar_versjon: V, navn: 'Kari' }), { ok: true, pris_id: P.toLowerCase(), vilkar_versjon: V, fritekst: null, navn: 'Kari', telefon: null })
+  assert.equal(validerAksept({ pris_id: P, vilkar_versjon: V }).ok, false)
+  assert.equal(validerAksept({ pris_id: 'x', bekreftet: true, vilkar_versjon: V }).ok, false)
+  // Uten vilkårsversjon (vilkårene ble ikke vist) avvises aksepten
+  assert.equal(validerAksept({ pris_id: P, bekreftet: true }).ok, false)
 })
 
 const pakke = { belop: 12500, beskrivelse: 'Bytte 2 armaturer', gyldig_til: '2027-03-11', antall: 2, pakke: 'p1', akseptert: null }
@@ -115,4 +118,15 @@ test('aksept: pris og beskrivelse med, til BSV og kunde', () => {
   const k = akseptKvittering(t)
   assert.match(k.html, /akseptert BSVs pris på <strong>12 500 kr eks\. mva<\/strong>/)
   assert.match(k.tekst, /Vi tar kontakt/)
+  assert.doesNotMatch(k.html, /Vilkår/)
+})
+
+test('aksept: vilkårene kunden godtok står i begge e-postene, escapet', () => {
+  const vilkar = 'Vilkår (versjon 2026-12-11):\n• Betaling 20 dager netto.\nJeg aksepterer tilbudet og bekrefter at jeg har fullmakt til å bestille på vegne av Test & Co.'
+  const t = { anlegg, avvik: avvik.slice(0, 2), epost: 'k@x.no', navn: null, telefon: null, fritekst: null, vilkar }
+  for (const e of [akseptEpost(t), akseptKvittering(t)]) {
+    assert.match(e.html, /Betaling 20 dager netto/)
+    assert.match(e.html, /på vegne av Test &amp; Co\./)
+    assert.match(e.tekst, /fullmakt til å bestille/)
+  }
 })

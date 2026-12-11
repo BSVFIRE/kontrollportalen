@@ -18,7 +18,7 @@ import { cookies, headers } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import {
-  boerFornyes, COOKIE_NAVN, kodeEpost, lagSesjon, lesSesjon, SESJON_DAGER, type TilbudAvvik,
+  boerFornyes, COOKIE_NAVN, kodeEpost, lagSesjon, lesSesjon, SESJON_DAGER, type TilbudAvvik, type Vilkar,
 } from './regler'
 
 const FIRECTRL_URL = process.env.FIRECTRL_KUNDEPORTAL_URL || 'https://snyzduzqyjsllzvwuahh.supabase.co/functions/v1/kundeportal'
@@ -91,6 +91,8 @@ type FireCtrlSvar = {
   url?: string; filnavn?: string
   /** tilbud: id på forespørselen, eller en melding til kunden når den ble avvist */
   foresporsel_id?: string; feil?: string
+  /** avvik: vilkårene for aksept. aksepter: vilkårsteksten kunden godtok (lagret i FireCtrl). */
+  vilkar?: Vilkar | string
 }
 
 export async function fireCtrl(body: Record<string, unknown>): Promise<FireCtrlSvar> {
