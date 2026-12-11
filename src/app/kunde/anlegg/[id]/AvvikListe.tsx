@@ -185,7 +185,7 @@ export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anl
       )}
 
       {skjema && (
-        <TilbudSkjema anleggId={anleggId} valgte={valgte}
+        <TilbudSkjema anleggId={anleggId} anlegg={anlegg} valgte={valgte}
           onLukk={(sendt) => { setSkjema(false); if (sendt) setValgt(new Set()) }} />
       )}
 
@@ -209,13 +209,13 @@ function Dialog({ tittelId, onLukk, children }: { tittelId: string; onLukk: () =
   )
 }
 
-function Kontaktfelt({ fritekst, setFritekst, navn, setNavn, telefon, setTelefon, plassholder }: {
-  fritekst: string; setFritekst: (s: string) => void; navn: string; setNavn: (s: string) => void; telefon: string; setTelefon: (s: string) => void; plassholder: string
+function Kontaktfelt({ fritekst, setFritekst, navn, setNavn, telefon, setTelefon, plassholder, etikett = 'Melding til BSV' }: {
+  fritekst: string; setFritekst: (s: string) => void; navn: string; setNavn: (s: string) => void; telefon: string; setTelefon: (s: string) => void; plassholder: string; etikett?: string
 }) {
   return (
     <>
       <label className="field">
-        <span className="field-label">Melding til BSV <span className="field-hint">(valgfritt)</span></span>
+        <span className="field-label">{etikett} <span className="field-hint">(valgfritt)</span></span>
         <textarea className="input min-h-28" maxLength={4000} value={fritekst} onChange={(e) => setFritekst(e.target.value)} placeholder={plassholder} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -247,12 +247,17 @@ async function post(url: string, body: unknown) {
   return d as { ok: true; epost: boolean; akseptert?: string }
 }
 
-/** «Be om tilbud»: så enkelt som mulig, og uten BSVs priser. */
-function TilbudSkjema({ anleggId, valgte, onLukk }: { anleggId: string; valgte: TilbudAvvik[]; onLukk: (sendt: boolean) => void }) {
+/**
+ * Forespørsel om tilbud på valgte avvik, uten BSVs priser. To veier (eier 11.12.2026):
+ *  - «Send til BSV»: enkelt, rett til tilbud@bsvfire.no
+ *  - «Last ned som PDF»: avvikene, teksten og kontaktinfo, for å be andre om pris
+ */
+function TilbudSkjema({ anleggId, anlegg, valgte, onLukk }: { anleggId: string; anlegg: TilbudAnlegg; valgte: TilbudAvvik[]; onLukk: (sendt: boolean) => void }) {
   const [fritekst, setFritekst] = useState('')
   const [navn, setNavn] = useState('')
   const [telefon, setTelefon] = useState('')
   const [sender, setSender] = useState(false)
+  const [lagerPdf, setLagerPdf] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
   const [ferdig, setFerdig] = useState<{ epost: boolean } | null>(null)
 
@@ -264,31 +269,46 @@ function TilbudSkjema({ anleggId, valgte, onLukk }: { anleggId: string; valgte: 
     finally { setSender(false) }
   }
 
+  async function pdf() {
+    setLagerPdf(true); setFeil(null)
+    try { await lastNedAvviksliste(anlegg, valgte, { tekst: fritekst.trim() || null, navn: navn.trim() || null, telefon: telefon.trim() || null }) }
+    catch (err) { console.error(err); setFeil('Kunne ikke lage PDF. Prøv igjen.') }
+    finally { setLagerPdf(false) }
+  }
+
   return (
     <Dialog tittelId="tilbud-tittel" onLukk={() => onLukk(!!ferdig)}>
       {ferdig ? (
         <>
-          <p className="label kicker">Sendt</p>
+          <p className="label kicker">Sendt til BSV</p>
           <h2 id="tilbud-tittel" className="h2">Takk, vi har fått forespørselen din.</h2>
           <p className="lead">
             {ferdig.epost ? 'Du får en kvittering på e-post. Vi svarer deg med et tilbud så snart vi kan.' : <>Forespørselen er registrert hos oss. Hører du ikke fra oss, ring {BSV.phone}.</>}
           </p>
-          <button type="button" onClick={() => onLukk(true)} className="btn btn-ink justify-self-start" autoFocus>Lukk</button>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => onLukk(true)} className="btn btn-ink" autoFocus>Lukk</button>
+            <button type="button" onClick={pdf} disabled={lagerPdf} className="btn btn-line">{lagerPdf ? 'Lager PDF …' : 'Last ned som PDF også'}</button>
+          </div>
         </>
       ) : (
         <form onSubmit={send} className="grid gap-5">
           <div className="grid gap-1">
-            <p className="label kicker">Be om tilbud</p>
+            <p className="label kicker">Forespørsel om tilbud</p>
             <h2 id="tilbud-tittel" className="h2">Utbedring av {valgte.length === 1 ? '1 avvik' : `${valgte.length} avvik`}</h2>
           </div>
           <AvvikKort liste={valgte} />
-          <Kontaktfelt {...{ fritekst, setFritekst, navn, setNavn, telefon, setTelefon }} plassholder="F.eks. når det passer å komme, hvem som har nøkkel, eller om noe haster." />
-          <p className="field-hint">Forespørselen går til tilbud@bsvfire.no. Vi svarer til e-postadressen du er logget inn med.</p>
+          <Kontaktfelt {...{ fritekst, setFritekst, navn, setNavn, telefon, setTelefon }} etikett="Beskrivelse"
+            plassholder="F.eks. når arbeidet kan gjøres, hvem som har nøkkel, eller om noe haster." />
+          <ul className="grid gap-1 text-[.875rem] text-steel">
+            <li><strong className="text-ink">Send til BSV:</strong> går rett til tilbud@bsvfire.no. Vi svarer til e-postadressen du er logget inn med.</li>
+            <li><strong className="text-ink">Last ned som PDF:</strong> avvikene og teksten din, uten priser, for å be andre om pris.</li>
+          </ul>
           {feil && <p role="alert" className="border-l-2 border-l-signal bg-paper p-3">{feil}</p>}
           <div className="flex flex-wrap justify-end gap-3">
             <button type="button" onClick={() => onLukk(false)} className="btn btn-line">Avbryt</button>
+            <button type="button" onClick={pdf} disabled={lagerPdf} className="btn btn-line">{lagerPdf ? 'Lager PDF …' : 'Last ned som PDF'}</button>
             <button type="submit" disabled={sender} className="btn btn-signal">
-              {sender ? 'Sender …' : <>Send forespørsel <span className="arrow" aria-hidden="true">→</span></>}
+              {sender ? 'Sender …' : <>Send til BSV <span className="arrow" aria-hidden="true">→</span></>}
             </button>
           </div>
         </form>
