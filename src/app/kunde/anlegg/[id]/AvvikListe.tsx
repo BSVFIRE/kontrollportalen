@@ -16,7 +16,7 @@ const AKSEPTERT_TAG = 'tag border-[#2f7d4f] bg-[#e3f1e8] text-[#1f5c38]'
 export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anleggId: string; anlegg: TilbudAnlegg; avvik: TilbudAvvik[] }) {
   const [avvik, setAvvik] = useState(fraServer)
   const [valgt, setValgt] = useState<Set<string>>(new Set())
-  const [visPris, setVisPris] = useState<string | null>(null)
+  const [markert, setMarkert] = useState<string | null>(null) // pris-id som er uthevet
   const [skjema, setSkjema] = useState(false)
   const [aksept, setAksept] = useState<string | null>(null) // pris-id
   const [lagerPdf, setLagerPdf] = useState(false)
@@ -30,6 +30,25 @@ export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anl
   const valgte = avvik.filter((a) => valgt.has(a.key))
   const harPriser = avvik.some((a) => a.pris && !a.pris.akseptert)
   const iPakke = (pakke: string) => avvik.filter((a) => a.pris?.pakke === pakke)
+
+  // Tilbudene fra BSV, nummerert i den rekkefølgen avvikene står (Tilbud 1, Tilbud 2 …)
+  const tilbud = useMemo(() => {
+    const ut: { nr: number; pris: NonNullable<TilbudAvvik['pris']>; avvik: TilbudAvvik[] }[] = []
+    for (const a of avvik) {
+      if (!a.pris) continue
+      const t = ut.find((x) => x.pris.pakke === a.pris!.pakke)
+      if (t) t.avvik.push(a)
+      else ut.push({ nr: ut.length + 1, pris: a.pris, avvik: [a] })
+    }
+    return ut
+  }, [avvik])
+  const nrFor = (pakke: string) => tilbud.find((t) => t.pris.pakke === pakke)?.nr
+
+  function marker(pakke: string, rull: 'kort' | 'avvik') {
+    setMarkert(pakke)
+    const id = rull === 'kort' ? `tilbud-${pakke}` : `a-rad-${iPakke(pakke)[0]?.key}`
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   const velg = (key: string) => setValgt((v) => { const n = new Set(v); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const velgType = (liste: TilbudAvvik[], paa: boolean) =>
@@ -49,12 +68,60 @@ export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anl
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="muted max-w-[46rem] text-[.9375rem]">
           Kryss av avvikene du vil ha tilbud på. Avvik fra siste kontroll av hver type; er et avvik utbedret etter kontrollen, står det her til neste kontroll.
-          {harPriser && <> Avvik merket <span className="tag tag-alarm">NOK</span> har en fast pris fra BSV som du kan akseptere direkte.</>}
+          {harPriser && <> Avvik merket <span className="tag tag-alarm">Tilbud</span> har en fast pris fra BSV som du kan akseptere direkte (se «Tilbud fra BSV»).</>}
         </p>
         <button type="button" onClick={pdf} disabled={lagerPdf} className="btn btn-line">
           {lagerPdf ? 'Lager PDF …' : valgte.length ? `Last ned valgte (${valgte.length}) som PDF` : 'Last ned avviksliste (PDF)'}
         </button>
       </div>
+
+      {tilbud.length > 0 && (
+        <section className="grid gap-3" aria-label="Tilbud fra BSV">
+          <h2 className="border-b border-line pb-2 text-xl">Tilbud fra BSV</h2>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {tilbud.map((t) => {
+              const akseptert = t.pris.akseptert
+              const er = markert === t.pris.pakke
+              return (
+                <li key={t.pris.pakke} id={`tilbud-${t.pris.pakke}`}
+                  className={`panel grid content-start gap-3 border-t-2 p-4 sm:p-5 ${akseptert ? 'border-t-[#2f7d4f]' : 'border-t-signal'} ${er ? 'outline outline-2 outline-ink' : ''}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid gap-1">
+                      <span className="label text-steel">Tilbud {t.nr}{t.avvik.length > 1 ? ` · fastpris for ${t.avvik.length} avvik` : ''}</span>
+                      <span className="text-2xl font-semibold">{kr(t.pris.belop)} <span className="text-base font-normal text-steel">eks. mva</span></span>
+                    </span>
+                    <span className={`${akseptert ? AKSEPTERT_TAG : 'tag tag-alarm'} flex-none`}>{akseptert ? 'Akseptert' : `Tilbud ${t.nr}`}</span>
+                  </div>
+                  {t.pris.beskrivelse && <p className="text-[.9375rem]">{t.pris.beskrivelse}</p>}
+                  <div className="grid gap-1">
+                    <span className="field-label">{t.avvik.length === 1 ? 'Gjelder dette avviket:' : `Prisen gjelder alle disse ${t.avvik.length} avvikene:`}</span>
+                    <ol className="grid gap-1 border-l-2 border-l-signal pl-3 text-[.9375rem]">
+                      {t.avvik.map((a) => (
+                        <li key={a.key}>
+                          <button type="button" onClick={() => marker(t.pris.pakke, 'avvik')} className="text-left hover:underline">
+                            <span className="font-semibold">{a.avvik}</span>
+                            <span className="text-steel">{[a.kontrolltype, a.hvor].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  {akseptert ? (
+                    <p className="font-semibold text-[#1f5c38]">Du aksepterte tilbudet {datoNo(akseptert)}. Vi tar kontakt for å avtale tidspunkt.</p>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-[.875rem] text-steel">Gyldig til {datoNo(t.pris.gyldig_til)}</span>
+                      <button type="button" onClick={() => setAksept(t.pris.pakke)} className="btn btn-ink">
+                        Aksepter tilbud {t.nr} <span className="arrow" aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       {perType.map(([type, liste]) => {
         const alleValgt = liste.every((a) => valgt.has(a.key))
@@ -73,9 +140,11 @@ export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anl
               {liste.map((v) => {
                 const er = valgt.has(v.key)
                 const p = v.pris
-                const andre = p ? iPakke(p.pakke).filter((b) => b.key !== v.key) : []
+                const nr = p ? nrFor(p.pakke) : undefined
+                const uthevet = !!p && markert === p.pakke
                 return (
-                  <li key={v.key} className={`panel border-l-2 border-l-signal ${er ? 'outline outline-2 outline-ink' : ''}`}>
+                  <li key={v.key} id={`a-rad-${v.key}`}
+                    className={`panel border-l-2 ${uthevet ? 'border-l-ink bg-[#fbe7da]' : 'border-l-signal'} ${er ? 'outline outline-2 outline-ink' : ''}`}>
                     <div className="flex items-start gap-3 p-4">
                       <input id={`a-${v.key}`} type="checkbox" checked={er} onChange={() => velg(v.key)}
                         className="mt-1 h-5 w-5 flex-none accent-[var(--color-ink)]" />
@@ -83,35 +152,20 @@ export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anl
                         <span className="font-semibold">{v.avvik}</span>
                         {(v.hvor || v.detalj) && <span className="text-[.9375rem] text-steel">{[v.hvor, v.detalj].filter(Boolean).join(' · ')}</span>}
                         {v.dato && <span className="label text-steel">Kontrollert {datoNo(v.dato)}</span>}
+                        {p && (
+                          <span className="text-[.875rem]">
+                            {p.antall > 1 ? `Inngår i tilbud ${nr}: fastpris ${kr(p.belop)} eks. mva for ${p.antall} avvik` : `Tilbud ${nr}: ${kr(p.belop)} eks. mva`}
+                            {p.akseptert && ' · akseptert'}
+                          </span>
+                        )}
                       </label>
                       {p && (
-                        <button type="button" onClick={() => setVisPris(visPris === v.key ? null : v.key)} aria-expanded={visPris === v.key}
-                          className={`${p.akseptert ? AKSEPTERT_TAG : 'tag tag-alarm'} flex-none cursor-pointer`} title="Se prisen fra BSV">
-                          {p.akseptert ? 'Akseptert' : 'NOK'}
+                        <button type="button" onClick={() => marker(p.pakke, 'kort')}
+                          className={`${p.akseptert ? AKSEPTERT_TAG : 'tag tag-alarm'} flex-none cursor-pointer`} title={`Vis tilbud ${nr}`}>
+                          {p.akseptert ? `Akseptert ${nr}` : `Tilbud ${nr}`}
                         </button>
                       )}
                     </div>
-                    {p && visPris === v.key && (
-                      <div className="grid gap-2 border-t border-line bg-paper px-4 py-3 text-[.9375rem]">
-                        <span className="text-lg font-semibold">
-                          {p.antall > 1 ? `Fastpris ${kr(p.belop)} eks. mva for ${p.antall} avvik` : `${kr(p.belop)} eks. mva`}
-                        </span>
-                        {p.beskrivelse && <span>{p.beskrivelse}</span>}
-                        {andre.length > 0 && (
-                          <span className="text-steel">Gjelder også: {andre.map((b) => [b.avvik, b.hvor].filter(Boolean).join(', ')).join(' · ')}</span>
-                        )}
-                        {p.akseptert ? (
-                          <span className="font-semibold text-[#1f5c38]">Du aksepterte tilbudet {datoNo(p.akseptert)}. Vi tar kontakt for å avtale tidspunkt.</span>
-                        ) : (
-                          <>
-                            <span className="text-steel">Tilbud fra BSV, gyldig til {datoNo(p.gyldig_til)}.</span>
-                            <button type="button" onClick={() => setAksept(p.pakke)} className="btn btn-ink justify-self-start">
-                              Aksepter tilbudet <span className="arrow" aria-hidden="true">→</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
                   </li>
                 )
               })}
