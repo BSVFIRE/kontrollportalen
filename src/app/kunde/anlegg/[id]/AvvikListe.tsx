@@ -1,21 +1,24 @@
 'use client'
 
 /**
- * Avvikene på ett anlegg for innlogget kontaktperson:
- *  - kryss av ett eller flere avvik og be om tilbud (e-post til tilbud@bsvfire.no, svar-til = kunden)
- *  - last ned avvikslisten som PDF (uten priser), alle eller bare de valgte
- *  - NOK-merke på avvik der BSV har lagt inn en veiledende pris (eks. mva)
- * Prisen er veiledende; kunden kan bare be om tilbud, ikke godta den (eier 11.12.2026).
+ * Avvikene på ett anlegg for innlogget kontaktperson (eier 11.12.2026):
+ *  - NOK-merke på avvik der BSV har lagt inn en pris (eks. mva). Prisen er et tilbud kunden kan akseptere direkte.
+ *  - Kryss av avvik og «Be om tilbud»: enkelt, går til tilbud@bsvfire.no (svar-til = kunden). Viser ingen BSV-priser.
+ *  - «Last ned avviksliste (PDF)»: uten priser, for å spørre andre.
  */
 import { useMemo, useState } from 'react'
 import { BSV } from '@/app/components/PortalShell'
-import { datoNo, kr, prisTekst, type TilbudAnlegg, type TilbudAvvik } from '@/lib/kunde/visning'
+import { datoNo, kr, type TilbudAnlegg, type TilbudAvvik } from '@/lib/kunde/visning'
 import { lastNedAvviksliste } from './avviksPdf'
 
-export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: string; anlegg: TilbudAnlegg; avvik: TilbudAvvik[] }) {
+const AKSEPTERT_TAG = 'tag border-[#2f7d4f] bg-[#e3f1e8] text-[#1f5c38]'
+
+export default function AvvikListe({ anleggId, anlegg, avvik: fraServer }: { anleggId: string; anlegg: TilbudAnlegg; avvik: TilbudAvvik[] }) {
+  const [avvik, setAvvik] = useState(fraServer)
   const [valgt, setValgt] = useState<Set<string>>(new Set())
   const [visPris, setVisPris] = useState<string | null>(null)
   const [skjema, setSkjema] = useState(false)
+  const [aksept, setAksept] = useState<string | null>(null) // pris-id
   const [lagerPdf, setLagerPdf] = useState(false)
 
   const perType = useMemo(() => {
@@ -25,23 +28,12 @@ export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: stri
   }, [avvik])
 
   const valgte = avvik.filter((a) => valgt.has(a.key))
-  const harPriser = avvik.some((a) => a.pris)
+  const harPriser = avvik.some((a) => a.pris && !a.pris.akseptert)
+  const iPakke = (pakke: string) => avvik.filter((a) => a.pris?.pakke === pakke)
 
   const velg = (key: string) => setValgt((v) => { const n = new Set(v); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const velgType = (liste: TilbudAvvik[], paa: boolean) =>
     setValgt((v) => { const n = new Set(v); for (const a of liste) if (paa) n.add(a.key); else n.delete(a.key); return n })
-
-  // Velger kunden ett avvik i en fastpris, tilbys resten av pakken
-  const pakkeRest = (a: TilbudAvvik) => (a.pris && a.pris.antall > 1 ? avvik.filter((b) => b.pris?.pakke === a.pris!.pakke && b.key !== a.key) : [])
-  const manglerIPakke = useMemo(() => {
-    const ut = new Map<string, TilbudAvvik[]>()
-    for (const a of valgte) {
-      const rest = pakkeRest(a).filter((b) => !valgt.has(b.key))
-      if (rest.length && a.pris) ut.set(a.pris.pakke, rest)
-    }
-    return [...ut.values()]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valgt, avvik])
 
   async function pdf() {
     setLagerPdf(true)
@@ -57,7 +49,7 @@ export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: stri
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="muted max-w-[46rem] text-[.9375rem]">
           Kryss av avvikene du vil ha tilbud på. Avvik fra siste kontroll av hver type; er et avvik utbedret etter kontrollen, står det her til neste kontroll.
-          {harPriser && <> Avvik merket <span className="tag tag-alarm">NOK</span> har en veiledende pris fra BSV.</>}
+          {harPriser && <> Avvik merket <span className="tag tag-alarm">NOK</span> har en fast pris fra BSV som du kan akseptere direkte.</>}
         </p>
         <button type="button" onClick={pdf} disabled={lagerPdf} className="btn btn-line">
           {lagerPdf ? 'Lager PDF …' : valgte.length ? `Last ned valgte (${valgte.length}) som PDF` : 'Last ned avviksliste (PDF)'}
@@ -80,6 +72,8 @@ export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: stri
             <ul className="grid gap-2">
               {liste.map((v) => {
                 const er = valgt.has(v.key)
+                const p = v.pris
+                const andre = p ? iPakke(p.pakke).filter((b) => b.key !== v.key) : []
                 return (
                   <li key={v.key} className={`panel border-l-2 border-l-signal ${er ? 'outline outline-2 outline-ink' : ''}`}>
                     <div className="flex items-start gap-3 p-4">
@@ -90,21 +84,32 @@ export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: stri
                         {(v.hvor || v.detalj) && <span className="text-[.9375rem] text-steel">{[v.hvor, v.detalj].filter(Boolean).join(' · ')}</span>}
                         {v.dato && <span className="label text-steel">Kontrollert {datoNo(v.dato)}</span>}
                       </label>
-                      {v.pris && (
+                      {p && (
                         <button type="button" onClick={() => setVisPris(visPris === v.key ? null : v.key)} aria-expanded={visPris === v.key}
-                          className="tag tag-alarm flex-none cursor-pointer" title="Se veiledende pris">NOK</button>
+                          className={`${p.akseptert ? AKSEPTERT_TAG : 'tag tag-alarm'} flex-none cursor-pointer`} title="Se prisen fra BSV">
+                          {p.akseptert ? 'Akseptert' : 'NOK'}
+                        </button>
                       )}
                     </div>
-                    {v.pris && visPris === v.key && (
-                      <div className="grid gap-1 border-t border-line bg-paper px-4 py-3 text-[.9375rem]">
-                        <span className="font-semibold">
-                          {v.pris.antall > 1 ? `Inngår i fastpris ${kr(v.pris.belop)} eks. mva for ${v.pris.antall} avvik` : `Veiledende pris ${kr(v.pris.belop)} eks. mva`}
+                    {p && visPris === v.key && (
+                      <div className="grid gap-2 border-t border-line bg-paper px-4 py-3 text-[.9375rem]">
+                        <span className="text-lg font-semibold">
+                          {p.antall > 1 ? `Fastpris ${kr(p.belop)} eks. mva for ${p.antall} avvik` : `${kr(p.belop)} eks. mva`}
                         </span>
-                        {v.pris.beskrivelse && <span>{v.pris.beskrivelse}</span>}
-                        {v.pris.antall > 1 && (
-                          <span className="text-steel">Gjelder også: {pakkeRest(v).map((b) => [b.avvik, b.hvor].filter(Boolean).join(', ')).join(' · ')}</span>
+                        {p.beskrivelse && <span>{p.beskrivelse}</span>}
+                        {andre.length > 0 && (
+                          <span className="text-steel">Gjelder også: {andre.map((b) => [b.avvik, b.hvor].filter(Boolean).join(', ')).join(' · ')}</span>
                         )}
-                        <span className="text-steel">Gyldig til {datoNo(v.pris.gyldig_til)}. Veiledende pris; endelig pris får du i tilbudet fra BSV.</span>
+                        {p.akseptert ? (
+                          <span className="font-semibold text-[#1f5c38]">Du aksepterte tilbudet {datoNo(p.akseptert)}. Vi tar kontakt for å avtale tidspunkt.</span>
+                        ) : (
+                          <>
+                            <span className="text-steel">Tilbud fra BSV, gyldig til {datoNo(p.gyldig_til)}.</span>
+                            <button type="button" onClick={() => setAksept(p.pakke)} className="btn btn-ink justify-self-start">
+                              Aksepter tilbudet <span className="arrow" aria-hidden="true">→</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </li>
@@ -126,18 +131,70 @@ export default function AvvikListe({ anleggId, anlegg, avvik }: { anleggId: stri
       )}
 
       {skjema && (
-        <TilbudSkjema anleggId={anleggId} valgte={valgte} manglerIPakke={manglerIPakke}
-          leggTil={(liste) => setValgt((v) => new Set([...v, ...liste.map((a) => a.key)]))}
+        <TilbudSkjema anleggId={anleggId} valgte={valgte}
           onLukk={(sendt) => { setSkjema(false); if (sendt) setValgt(new Set()) }} />
+      )}
+
+      {aksept && (
+        <AkseptSkjema anleggId={anleggId} avvik={iPakke(aksept)}
+          onAkseptert={(tid) => setAvvik((l) => l.map((a) => (a.pris?.pakke === aksept ? { ...a, pris: { ...a.pris, akseptert: tid } } : a)))}
+          onLukk={() => setAksept(null)} />
       )}
     </>
   )
 }
 
-function TilbudSkjema({ anleggId, valgte, manglerIPakke, leggTil, onLukk }: {
-  anleggId: string; valgte: TilbudAvvik[]; manglerIPakke: TilbudAvvik[][]
-  leggTil: (a: TilbudAvvik[]) => void; onLukk: (sendt: boolean) => void
+/** Felles ramme for skjemaene. */
+function Dialog({ tittelId, onLukk, children }: { tittelId: string; onLukk: () => void; children: React.ReactNode }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby={tittelId} className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center sm:p-4" onClick={onLukk}>
+      <div onClick={(e) => e.stopPropagation()} className="panel panel-top grid max-h-[92dvh] w-full max-w-xl gap-5 overflow-y-auto p-5 sm:p-7">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function Kontaktfelt({ fritekst, setFritekst, navn, setNavn, telefon, setTelefon, plassholder }: {
+  fritekst: string; setFritekst: (s: string) => void; navn: string; setNavn: (s: string) => void; telefon: string; setTelefon: (s: string) => void; plassholder: string
 }) {
+  return (
+    <>
+      <label className="field">
+        <span className="field-label">Melding til BSV <span className="field-hint">(valgfritt)</span></span>
+        <textarea className="input min-h-28" maxLength={4000} value={fritekst} onChange={(e) => setFritekst(e.target.value)} placeholder={plassholder} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="field">
+          <span className="field-label">Navn <span className="field-hint">(valgfritt)</span></span>
+          <input className="input" autoComplete="name" maxLength={200} value={navn} onChange={(e) => setNavn(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field-label">Telefon <span className="field-hint">(valgfritt)</span></span>
+          <input className="input" type="tel" autoComplete="tel" maxLength={40} value={telefon} onChange={(e) => setTelefon(e.target.value)} />
+        </label>
+      </div>
+    </>
+  )
+}
+
+const AvvikKort = ({ liste }: { liste: TilbudAvvik[] }) => (
+  <ul className="grid max-h-56 gap-1 overflow-y-auto border-y border-line py-2 text-[.9375rem]">
+    {liste.map((a) => (
+      <li key={a.key}><span className="font-semibold">{a.avvik}</span><span className="text-steel">{[a.kontrolltype, a.hvor].filter(Boolean).map((s) => ` · ${s}`).join('')}</span></li>
+    ))}
+  </ul>
+)
+
+async function post(url: string, body: unknown) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok || !d.ok) throw new Error(d.error ?? 'Kunne ikke sende.')
+  return d as { ok: true; epost: boolean; akseptert?: string }
+}
+
+/** «Be om tilbud»: så enkelt som mulig, og uten BSVs priser. */
+function TilbudSkjema({ anleggId, valgte, onLukk }: { anleggId: string; valgte: TilbudAvvik[]; onLukk: (sendt: boolean) => void }) {
   const [fritekst, setFritekst] = useState('')
   const [navn, setNavn] = useState('')
   const [telefon, setTelefon] = useState('')
@@ -145,113 +202,107 @@ function TilbudSkjema({ anleggId, valgte, manglerIPakke, leggTil, onLukk }: {
   const [feil, setFeil] = useState<string | null>(null)
   const [ferdig, setFerdig] = useState<{ epost: boolean } | null>(null)
 
-  const pakker = new Map<string, number>()
-  let utenPris = 0
-  for (const a of valgte) {
-    if (a.pris) pakker.set(a.pris.pakke, a.pris.belop)
-    else utenPris++
+  async function send(e: React.FormEvent) {
+    e.preventDefault()
+    setSender(true); setFeil(null)
+    try { setFerdig(await post(`/api/kunde/anlegg/${anleggId}/tilbud`, { avvik: valgte.map((a) => a.key), fritekst, navn, telefon })) }
+    catch (err) { setFeil(err instanceof Error ? err.message : 'Kunne ikke sende forespørselen.') }
+    finally { setSender(false) }
   }
-  const sum = [...pakker.values()].reduce((s, n) => s + n, 0)
+
+  return (
+    <Dialog tittelId="tilbud-tittel" onLukk={() => onLukk(!!ferdig)}>
+      {ferdig ? (
+        <>
+          <p className="label kicker">Sendt</p>
+          <h2 id="tilbud-tittel" className="h2">Takk, vi har fått forespørselen din.</h2>
+          <p className="lead">
+            {ferdig.epost ? 'Du får en kvittering på e-post. Vi svarer deg med et tilbud så snart vi kan.' : <>Forespørselen er registrert hos oss. Hører du ikke fra oss, ring {BSV.phone}.</>}
+          </p>
+          <button type="button" onClick={() => onLukk(true)} className="btn btn-ink justify-self-start" autoFocus>Lukk</button>
+        </>
+      ) : (
+        <form onSubmit={send} className="grid gap-5">
+          <div className="grid gap-1">
+            <p className="label kicker">Be om tilbud</p>
+            <h2 id="tilbud-tittel" className="h2">Utbedring av {valgte.length === 1 ? '1 avvik' : `${valgte.length} avvik`}</h2>
+          </div>
+          <AvvikKort liste={valgte} />
+          <Kontaktfelt {...{ fritekst, setFritekst, navn, setNavn, telefon, setTelefon }} plassholder="F.eks. når det passer å komme, hvem som har nøkkel, eller om noe haster." />
+          <p className="field-hint">Forespørselen går til tilbud@bsvfire.no. Vi svarer til e-postadressen du er logget inn med.</p>
+          {feil && <p role="alert" className="border-l-2 border-l-signal bg-paper p-3">{feil}</p>}
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={() => onLukk(false)} className="btn btn-line">Avbryt</button>
+            <button type="submit" disabled={sender} className="btn btn-signal">
+              {sender ? 'Sender …' : <>Send forespørsel <span className="arrow" aria-hidden="true">→</span></>}
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  )
+}
+
+/** Aksept av BSVs pris (en pris kan gjelde flere avvik: fastpris). */
+function AkseptSkjema({ anleggId, avvik, onAkseptert, onLukk }: { anleggId: string; avvik: TilbudAvvik[]; onAkseptert: (tid: string) => void; onLukk: () => void }) {
+  const p = avvik[0]?.pris
+  const [fritekst, setFritekst] = useState('')
+  const [navn, setNavn] = useState('')
+  const [telefon, setTelefon] = useState('')
+  const [bekreftet, setBekreftet] = useState(false)
+  const [sender, setSender] = useState(false)
+  const [feil, setFeil] = useState<string | null>(null)
+  const [ferdig, setFerdig] = useState<{ epost: boolean } | null>(null)
+  if (!p) return null
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
     setSender(true); setFeil(null)
     try {
-      const r = await fetch(`/api/kunde/anlegg/${anleggId}/tilbud`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ avvik: valgte.map((a) => a.key), fritekst, navn, telefon }),
-      })
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok || !d.ok) throw new Error(d.error ?? 'Kunne ikke sende forespørselen.')
-      setFerdig({ epost: d.epost !== false })
-    } catch (err) {
-      setFeil(err instanceof Error ? err.message : 'Kunne ikke sende forespørselen.')
-    } finally { setSender(false) }
+      const d = await post(`/api/kunde/anlegg/${anleggId}/aksepter`, { pris_id: p!.pakke, bekreftet, fritekst, navn, telefon })
+      onAkseptert(d.akseptert ?? new Date().toISOString())
+      setFerdig(d)
+    } catch (err) { setFeil(err instanceof Error ? err.message : 'Kunne ikke registrere aksepten.') }
+    finally { setSender(false) }
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="tilbud-tittel" className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center sm:p-4"
-      onClick={() => onLukk(!!ferdig)}>
-      <div onClick={(e) => e.stopPropagation()} className="panel panel-top grid max-h-[92dvh] w-full max-w-xl gap-5 overflow-y-auto p-5 sm:p-7">
-        {ferdig ? (
-          <>
-            <p className="label kicker">Sendt</p>
-            <h2 id="tilbud-tittel" className="h2">Takk, vi har fått forespørselen din.</h2>
-            <p className="lead">
-              {ferdig.epost
-                ? 'Du får en kvittering på e-post. Vi svarer deg så snart vi kan.'
-                : <>Forespørselen er registrert hos oss. Hører du ikke fra oss, ring {BSV.phone}.</>}
-            </p>
-            <button type="button" onClick={() => onLukk(true)} className="btn btn-ink justify-self-start" autoFocus>Lukk</button>
-          </>
-        ) : (
-          <form onSubmit={send} className="grid gap-5">
-            <div className="grid gap-1">
-              <p className="label kicker">Be om tilbud</p>
-              <h2 id="tilbud-tittel" className="h2">Utbedring av {valgte.length === 1 ? '1 avvik' : `${valgte.length} avvik`}</h2>
-            </div>
-
-            <ul className="grid max-h-56 gap-1 overflow-y-auto border-y border-line py-2 text-[.9375rem]">
-              {valgte.map((a) => (
-                <li key={a.key} className="flex justify-between gap-3">
-                  <span><span className="font-semibold">{a.avvik}</span><span className="text-steel">{[a.kontrolltype, a.hvor].filter(Boolean).map((s) => ` · ${s}`).join('')}</span></span>
-                  {a.pris && <span className="flex-none text-steel">{a.pris.antall > 1 ? 'Fastpris' : kr(a.pris.belop)}</span>}
-                </li>
-              ))}
-            </ul>
-
-            {sum > 0 && (
-              <p className="text-[.9375rem]">
-                Veiledende: <strong>{kr(sum)} eks. mva</strong>{utenPris > 0 && ` + ${utenPris} avvik uten pris`}.{' '}
-                <span className="text-steel">Endelig pris får du i tilbudet.</span>
-                {[...pakker.keys()].map((p) => {
-                  const iPakke = valgte.filter((v) => v.pris?.pakke === p)
-                  const pris = iPakke[0].pris!
-                  if (pris.antall < 2) return null
-                  return (
-                    <span key={p} className="block text-steel">
-                      {prisTekst(pris)}{iPakke.length < pris.antall && ` (du har valgt ${iPakke.length}; fastprisen gjelder alle ${pris.antall})`}
-                    </span>
-                  )
-                })}
-              </p>
-            )}
-
-            {manglerIPakke.map((rest, i) => (
-              <div key={i} className="grid gap-2 border-l-2 border-l-signal bg-paper p-3 text-[.9375rem]">
-                <span>Fastprisen gjelder også {rest.length === 1 ? 'dette avviket' : `disse ${rest.length} avvikene`}: {rest.map((b) => b.avvik).join(', ')}.</span>
-                <button type="button" onClick={() => leggTil(rest)} className="btn btn-line justify-self-start">Ta med {rest.length === 1 ? 'det' : 'dem'}</button>
-              </div>
-            ))}
-
-            <label className="field">
-              <span className="field-label">Melding til BSV <span className="field-hint">(valgfritt)</span></span>
-              <textarea className="input min-h-28" maxLength={4000} value={fritekst} onChange={(e) => setFritekst(e.target.value)}
-                placeholder="F.eks. når det passer å komme, hvem som har nøkkel, eller om noe haster." />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="field">
-                <span className="field-label">Navn <span className="field-hint">(valgfritt)</span></span>
-                <input className="input" autoComplete="name" maxLength={200} value={navn} onChange={(e) => setNavn(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">Telefon <span className="field-hint">(valgfritt)</span></span>
-                <input className="input" type="tel" autoComplete="tel" maxLength={40} value={telefon} onChange={(e) => setTelefon(e.target.value)} />
-              </label>
-            </div>
-            <p className="field-hint">Forespørselen går til tilbud@bsvfire.no. Vi svarer til e-postadressen du er logget inn med.</p>
-
-            {feil && <p role="alert" className="border-l-2 border-l-signal bg-paper p-3">{feil}</p>}
-
-            <div className="flex flex-wrap justify-end gap-3">
-              <button type="button" onClick={() => onLukk(false)} className="btn btn-line">Avbryt</button>
-              <button type="submit" disabled={sender} className="btn btn-signal">
-                {sender ? 'Sender …' : <>Send forespørsel <span className="arrow" aria-hidden="true">→</span></>}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+    <Dialog tittelId="aksept-tittel" onLukk={onLukk}>
+      {ferdig ? (
+        <>
+          <p className="label kicker">Akseptert</p>
+          <h2 id="aksept-tittel" className="h2">Takk, tilbudet er akseptert.</h2>
+          <p className="lead">
+            {ferdig.epost ? 'Du får en bekreftelse på e-post. Vi tar kontakt for å avtale tidspunkt.' : <>Aksepten er registrert hos oss, og vi tar kontakt. Hører du ikke fra oss, ring {BSV.phone}.</>}
+          </p>
+          <button type="button" onClick={onLukk} className="btn btn-ink justify-self-start" autoFocus>Lukk</button>
+        </>
+      ) : (
+        <form onSubmit={send} className="grid gap-5">
+          <div className="grid gap-1">
+            <p className="label kicker">Aksepter tilbud fra BSV</p>
+            <h2 id="aksept-tittel" className="h2">{kr(p.belop)} <span className="text-steel">eks. mva</span></h2>
+            {p.beskrivelse && <p className="text-[.9375rem]">{p.beskrivelse}</p>}
+          </div>
+          <div className="grid gap-1">
+            <span className="field-label">{avvik.length === 1 ? 'Gjelder utbedring av' : `Fastpris for utbedring av ${avvik.length} avvik`}</span>
+            <AvvikKort liste={avvik} />
+            <span className="field-hint">Tilbudet er gyldig til {datoNo(p.gyldig_til)}. Prisen er eks. mva.</span>
+          </div>
+          <Kontaktfelt {...{ fritekst, setFritekst, navn, setNavn, telefon, setTelefon }} plassholder="F.eks. når det passer å komme, eller hvem som har nøkkel." />
+          <label className="flex items-start gap-3 text-[.9375rem]">
+            <input type="checkbox" checked={bekreftet} onChange={(e) => setBekreftet(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-[var(--color-ink)]" />
+            <span>Jeg aksepterer tilbudet og ber BSV utbedre {avvik.length === 1 ? 'avviket' : 'avvikene'} for {kr(p.belop)} eks. mva.</span>
+          </label>
+          {feil && <p role="alert" className="border-l-2 border-l-signal bg-paper p-3">{feil}</p>}
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={onLukk} className="btn btn-line">Avbryt</button>
+            <button type="submit" disabled={sender || !bekreftet} className="btn btn-signal">
+              {sender ? 'Sender …' : <>Aksepter tilbudet <span className="arrow" aria-hidden="true">→</span></>}
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialog>
   )
 }

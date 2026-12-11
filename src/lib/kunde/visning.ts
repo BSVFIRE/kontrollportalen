@@ -2,8 +2,11 @@
  * Visning av avvik og priser. Ingen Node-avhengigheter, så filen kan brukes både i nettleseren og på serveren.
  */
 
-/** Veiledende pris fra FireCtrl (eks. mva). antall > 1 = fastpris for flere avvik. */
-export type AvvikPris = { belop: number; beskrivelse: string | null; gyldig_til: string; antall: number; pakke: string }
+/**
+ * Pris fra BSV (eks. mva), lagt inn i FireCtrl. Det er et tilbud kunden kan akseptere (eier 11.12.2026).
+ * antall > 1 = fastpris for flere avvik. pakke = prisens id. akseptert = tidspunkt kunden aksepterte.
+ */
+export type AvvikPris = { belop: number; beskrivelse: string | null; gyldig_til: string; antall: number; pakke: string; akseptert: string | null }
 export type TilbudAvvik = { key: string; kontrolltype: string; avvik: string; hvor: string | null; detalj: string | null; dato: string | null; pris: AvvikPris | null }
 export type TilbudAnlegg = { navn: string | null; adresse: string | null; postnummer: string | null; poststed: string | null }
 
