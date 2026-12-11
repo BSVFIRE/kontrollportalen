@@ -10,6 +10,7 @@
  *   MS_TENANT_ID, MS_NOREPLY_CLIENT_ID, MS_NOREPLY_CLIENT_SECRET
  *                              Entra-app som bare får sende fra noreply@bsvfire.no (Mail.Send + tilgangsbegrensning).
  *   NOREPLY_AVSENDER           valgfri, standard noreply@bsvfire.no
+ *   TILBUD_EPOST               valgfri, standard tilbud@bsvfire.no (mottar tilbudsforespørsler på avvik)
  *
  * Lokalt uten e-postoppsett skrives koden i terminalen der `npm run dev` kjører, i stedet for å sendes.
  */
@@ -17,7 +18,7 @@ import { cookies, headers } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import {
-  boerFornyes, COOKIE_NAVN, kodeEpost, lagSesjon, lesSesjon, SESJON_DAGER,
+  boerFornyes, COOKIE_NAVN, kodeEpost, lagSesjon, lesSesjon, SESJON_DAGER, type TilbudAvvik,
 } from './regler'
 
 const FIRECTRL_URL = process.env.FIRECTRL_KUNDEPORTAL_URL || 'https://snyzduzqyjsllzvwuahh.supabase.co/functions/v1/kundeportal'
@@ -82,12 +83,14 @@ export async function innloggetEpost(): Promise<string | null> {
 export type KundeAnlegg = {
   firectrl_anlegg_id: string; navn: string | null; adresse: string | null; postnummer: string | null; poststed: string | null
 }
-export type KundeAvvik = { kontrolltype: string; avvik: string; hvor: string | null; detalj: string | null; dato: string | null }
+export type KundeAvvik = TilbudAvvik
 export type KundeDokument = { id: string; filnavn: string; type: string; dato: string | null }
 
 type FireCtrlSvar = {
   tilgang?: boolean; anlegg?: KundeAnlegg | KundeAnlegg[]; avvik?: KundeAvvik[]; dokumenter?: KundeDokument[]
   url?: string; filnavn?: string
+  /** tilbud: id på forespørselen, eller en melding til kunden når den ble avvist */
+  foresporsel_id?: string; feil?: string
 }
 
 export async function fireCtrl(body: Record<string, unknown>): Promise<FireCtrlSvar> {
@@ -106,6 +109,12 @@ export async function fireCtrl(body: Record<string, unknown>): Promise<FireCtrlS
 // ── E-post via Microsoft Graph ────────────────────────────────────────────────
 
 export async function sendKode(til: string, kode: string) {
+  const m = kodeEpost(kode)
+  await sendEpost({ til, emne: m.emne, html: m.html, lokalt: `Kode til ${til}: ${kode}` })
+}
+
+/** E-post fra noreply@bsvfire.no. Lokalt uten oppsett skrives den i terminalen i stedet. */
+export async function sendEpost({ til, emne, html, svarTil, lokalt }: { til: string; emne: string; html: string; svarTil?: string; lokalt?: string }) {
   const tenant = process.env.MS_TENANT_ID
   const klient = process.env.MS_NOREPLY_CLIENT_ID
   const hemmelig = process.env.MS_NOREPLY_CLIENT_SECRET
@@ -113,7 +122,7 @@ export async function sendKode(til: string, kode: string) {
 
   if (!tenant || !klient || !hemmelig) {
     if (PROD) throw new Error('E-post er ikke satt opp (MS_NOREPLY_*)')
-    console.log(`\n[kundeinnlogging – lokalt] Kode til ${til}: ${kode}\n`)
+    console.log(`\n[kundeinnlogging – lokalt] ${lokalt ?? `E-post til ${til}: ${emne}${svarTil ? ` (svar til ${svarTil})` : ''}`}\n`)
     return
   }
 
@@ -128,15 +137,15 @@ export async function sendKode(til: string, kode: string) {
   const token = (await t.json().catch(() => null))?.access_token
   if (!t.ok || !token) throw new Error(`Microsoft-innlogging for e-post feilet (${t.status})`)
 
-  const m = kodeEpost(kode)
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(avsender)}/sendMail`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: {
-        subject: m.emne,
-        body: { contentType: 'HTML', content: m.html },
+        subject: emne,
+        body: { contentType: 'HTML', content: html },
         toRecipients: [{ emailAddress: { address: til } }],
+        ...(svarTil ? { replyTo: [{ emailAddress: { address: svarTil } }] } : {}),
       },
       saveToSentItems: false,
     }),

@@ -4,15 +4,16 @@
  * /kunde/anlegg/<FireCtrl-anlegg-id> – avvik og dokumenter for ett anlegg.
  * Data kommer fra FireCtrl via /api/kunde/anlegg/<id>; FireCtrl sjekker at e-posten er kontaktperson.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PortalShell, { BSV } from '@/app/components/PortalShell'
 import PdfForhandsvisning from '@/app/components/PdfForhandsvisning'
+import type { TilbudAvvik } from '@/lib/kunde/visning'
+import AvvikListe from './AvvikListe'
 
 type Anlegg = { firectrl_anlegg_id: string; navn: string | null; adresse: string | null; postnummer: string | null; poststed: string | null }
-type Avvik = { kontrolltype: string; avvik: string; hvor: string | null; detalj: string | null; dato: string | null }
 type Dokument = { id: string; filnavn: string; type: string; dato: string | null }
-type Data = { tilgang: boolean; anlegg?: Anlegg; avvik?: Avvik[]; dokumenter?: Dokument[] }
+type Data = { tilgang: boolean; anlegg?: Anlegg; avvik?: TilbudAvvik[]; dokumenter?: Dokument[] }
 
 const datoFmt = new Intl.DateTimeFormat('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const dato = (d: string | null) => (d ? datoFmt.format(new Date(d)) : '')
@@ -68,12 +69,6 @@ export default function KundeAnleggPage() {
     if (url) window.location.href = nedlastingslenke(url, dok.filnavn)
   }
 
-  const avvikPerType = useMemo(() => {
-    const m = new Map<string, Avvik[]>()
-    for (const a of data?.avvik ?? []) m.set(a.kontrolltype, [...(m.get(a.kontrolltype) ?? []), a])
-    return [...m.entries()]
-  }, [data])
-
   const tilbake = { href: '/kunde', label: 'Mine anlegg' }
 
   if (feil) return <PortalShell narrow back={tilbake}><p role="alert" className="panel border-l-2 border-l-signal p-4">{feil}</p></PortalShell>
@@ -121,29 +116,7 @@ export default function KundeAnleggPage() {
 
         {fane === 'avvik' && (
           <section className="grid gap-8" aria-label="Avvik">
-            <p className="muted max-w-[46rem] text-[.9375rem]">
-              Avvik fra siste kontroll av hver type. Er et avvik utbedret etter kontrollen, står det her til neste kontroll.
-              Spørsmål om et avvik? Ring {BSV.phone}.
-            </p>
-            {avvik.length === 0 && <p className="panel p-6">Ingen åpne avvik fra siste kontroller.</p>}
-            {avvikPerType.map(([type, liste]) => (
-              <div key={type} className="grid gap-3">
-                <h2 className="flex items-baseline justify-between gap-4 border-b border-line pb-2 text-xl">
-                  {type} <span className="label text-steel">{liste.length} avvik</span>
-                </h2>
-                <ul className="grid gap-2">
-                  {liste.map((v, i) => (
-                    <li key={i} className="panel grid gap-1 border-l-2 border-l-signal p-4">
-                      <span className="font-semibold">{v.avvik}</span>
-                      {(v.hvor || v.detalj) && (
-                        <span className="text-[.9375rem] text-steel">{[v.hvor, v.detalj].filter(Boolean).join(' · ')}</span>
-                      )}
-                      {v.dato && <span className="label text-steel">Kontrollert {dato(v.dato)}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <AvvikListe anleggId={id} anlegg={a} avvik={avvik} />
           </section>
         )}
 
