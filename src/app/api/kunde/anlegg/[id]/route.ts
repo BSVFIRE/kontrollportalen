@@ -19,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       fireCtrl({ handling: 'dokumenter', ...felles }),
     ])
     if (!t.tilgang) return json({ tilgang: false })
-    return json({ tilgang: true, anlegg: t.anlegg, avvik: a.avvik ?? [], dokumenter: d.dokumenter ?? [] })
+    return json({ tilgang: true, anlegg: t.anlegg, avvik: a.avvik ?? [], vilkar: typeof a.vilkar === 'object' ? a.vilkar : null, dokumenter: d.dokumenter ?? [] })
   } catch (e) {
     console.error('kunde/anlegg/[id]:', e)
     return json({ error: 'Kunne ikke hente anlegget akkurat nå.' }, 502)
